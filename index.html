@@ -1086,7 +1086,7 @@ function stepCA(){
         for(const dd of [d,-d]){const nx=x+dd;if(nx<0||nx>=FW)continue;if(fmat[bl+dd]===F_EMPTY){fswap(k,bl+dd);moved=true;break;}}
         if(moved)continue;
         for(const dd of [d,-d]){let st=1,last=-1;while(st<=3){const nx=x+dd*st;if(nx<0||nx>=FW||fmat[row+nx]!==F_EMPTY)break;last=row+nx;st++;}if(last>=0){fswap(k,last);moved=true;break;}}
-        if(rnd()<absorb*(gr>=0&&G.grid[gr][Math.floor(x/FD)].t==='well'?(dry?.5:gr>=GW_ROW?0:.6):4)){for(const q of [k-1,k+1,bl]){if(q>=0&&q<fmat.length&&fmat[q]===F_SOIL&&rnd()<.25){fmat[k]=F_EMPTY;break;}}}
+        if(rnd()<absorb*(gr>=0&&G.grid[gr][Math.floor(x/FD)].t==='well'?(dry?.5:gr>=GW_ROW?0:.6):4)){for(const q of [k-1,k+1,bl]){if(q>=0&&q<fmat.length&&(fmat[q]===F_SOIL||fmat[q]===F_WOOD)&&rnd()<.25){fmat[k]=F_EMPTY;break;}}} // vesi imeytyy multaan ja lattialautojen läpi
       }}}
   syncWater();
 }
@@ -2012,6 +2012,19 @@ function liftOK(c){if(c<1||c>=COLS-1)return false;for(let r=0;r<ROWS;r++){const 
 function buildLift(c){for(let r=0;r<ROWS;r++){const t=G.grid[r][c];t.t='shaft';t.mole=false;}G.shaft=c;SHAFT=c;lift={y:0,dir:0,doorT:0};dirty=true;fineDirty=true;}
 function homeX(){if(SHAFT>=0)return SHAFT;const rm=G&&G.rooms.find(r=>r.type==='ulos');return rm?rm.c+.5:CX;}
 function roomCost(type,r,c){let n=ROOMS[type].cost;for(let cc=c;cc<c+TW(type);cc++)if(G.grid[r][cc].t==='soil')n+=1;return n;}
+// 🪣 käytävään valunutta vettä kauhotaan pois; mahtuessaan se kaadetaan takaisin kaivoon
+function bucket(x,y){
+  const r=Math.floor(y)-SKY,c=Math.floor(x);if(!inB(r,c)||wellAt(r,c)||!walkB(r,c))return false;
+  const fx0=Math.floor(x*FD);let ys=[];
+  for(let fx=Math.max(0,fx0-6);fx<=Math.min(FW-1,fx0+6);fx++)for(let fy=(r+SKY)*FD;fy<(r+SKY+1)*FD;fy++)if(fmat[fy*FW+fx]===F_WATER)ys.push(fy*FW+fx);
+  if(ys.length<4)return false;
+  ys.sort((a,b)=>a-b);const take=ys.slice(0,Math.min(48,ys.length));for(const k of take)fmat[k]=F_EMPTY;
+  const back=wellCols().length?addWellWater(take.length*WCELL):0;
+  sfx('plop',.15);floats.push({x,y:y-.5,txt:back?'🪣 Kaivoon!':'🪣 Pois!',t:1.2,col:'#2a6fb0'});
+  for(let i=0;i<10;i++)parts.push({x:x+(rnd()-.5)*.4,y:y-.1,vx:(rnd()-.5)*2.5,vy:-rnd()*2.5,t:.6,col:i%2?'#ffffff':'#8fd0ff'});
+  toastOnce('bucket','<span class="t">🪣 Ämpärillä vettä pois!</span><br>Napauta käytävään valunutta vettä, niin se kauhotaan pois ja kaadetaan kaivoon, jos siellä on tilaa. Vesi myös imeytyy itsestään hiljalleen maahan ja lattian läpi.');
+  return true;
+}
 function tap(px,py){
   const x=px/S,y=py/S;
   // lintu / myyrä / lehdet ensin
@@ -2066,6 +2079,7 @@ function tap(px,py){
     let best=null,bd=.85;for(const w of G.worms){const d=Math.hypot(x-w.x,y-w.y);if(d<bd){bd=d;best=w;}}
     if(best){selWorm=best.id;wormInfo();return;}
     selWorm=0;
+    if(bucket(x,y))return;
     if(inB(r,c)&&G.grid[r][c].room){const rm=roomById(G.grid[r][c].room),d=ROOMS[rm.type];const cook=rm.cook&&G.worms.find(o=>o.id===rm.cook);
     toast(`<span class="t">${d.ic} ${d.name}</span><br>${d.desc}${rm.dmg>0?`<br>💥 Vaurioita ${Math.round(rm.dmg)} %${broken(rm)?' – rikki, ei toimi!':''} Korjaus ${Math.ceil(rm.dmg/10)} 🟫 (🧱 Korjaa).`:''}${isBedT(rm.type)?`<br>🛏️ Tilaa ${bedCap(rm)} madolle.`:rm.type==='salainen'?'<br>🗝️ Tilaa 4 madolle.':''}${isStore(rm.type)?`<br>🍃 ${rm.leaves}/${pcap(rm)} lehteä varastossa · multavarasto ${Math.floor(G.multa)}/${multaCap()} 🟫`:''}${isKit(rm.type)?`<br>🍃 ${rm.leaves}/${kcap(rm)} lehteä · 🍲 ${rm.food}/${fcap(rm)} annosta · kokki: ${cook?cook.name:'ei ketään'}`:''}`);}
     else if(inB(r,c)&&G.grid[r][c].t==='shaft')toast('<span class="t">🛗 Hissi</span><br>Madot kulkevat hississä kerroksesta toiseen ja pinnalle hakemaan lehtiä, neljä kerrallaan. Isossa talossa hissi ruuhkautuu – rakenna lisää 🚪 portaita puiden lähelle.');
@@ -2319,6 +2333,7 @@ function help(first){
   <li>⟦K⟧ <b>Kaivo</b> on aukko nurmikatossa, josta sade sataa sisään. Syvennä sitä ⛏️ kaivamalla sen alta. Kaivon vesi on matojen vesivarasto: se vähenee käytössä ja hitaasti itsestään. Syvälle kaivettuun kaivoon tihkuu vähän <b>pohjavettä</b>, mutta sadevettäkin tarvitaan. Älä kaiva käytävää kaivon viereen – vesi valuu sisään!</li>
   <li>💧 Madot kuivuvat, varsinkin kuivalla kaudella ☀️. <b>Kylpyhuone</b> kostuttaa ne, mutta kuluttaa vesivarastoa.</li>
   <li>🐦 Rastas nokkii pinnalla lehtiä hakevia matoja. 🐾 Myyrä tulee nurmea pitkin, matojen sisäänkäynnistä tai kaivautuu esiin talon vierestä ja saalistaa lähintä matoa – rakenna <b>salainen huone</b> piiloksi! Napauta molempia ajaaksesi ne pois.</li>
+  <li>🪣 Jos käytäviin valuu vettä, napauta vettä 👆 Katso-työkalulla: madot kauhovat sen ämpärillä pois ja kaatavat kaivoon, jos siellä on tilaa. Vesi myös imeytyy itsestään hiljalleen maahan ja lattialautojen läpi.</li>
   <li>✨ Kaivaessa maan alta löytyy <b>aarteita</b> 🪙🐚🏺💎 – syvältä jalokiviä. Rakenna 💰 <b>Aarrekammio</b>, niin madot kantavat aarteet sinne. Aarteilla rakennetaan hienoja juttuja: 🖼️ taulu ja ✨ kristallikruunu ilahduttavat huoneessa olevia matoja, ⛲ suihkulähde pinnalla kulkevia.</li>
   <li>🧑‍🌾 <b>Linnunpelätin</b> avautuu, kun talossa on asunut 5 matoa. Rastas ei laskeudu pelättimen lähelle, ja sen suojassa madot hakevat lehtiä rastaankin aikana. Rakenna useampi, niin suojattu alue kasvaa.</li>
   <li>🌱🌻🍂❄️ <b>Vuodenajat</b> vaihtuvat kahden päivän välein. Keväällä sataa, kesällä on kuivaa, ja syksyllä lehtiä putoaa paljon – kerää silloin ruokaa varastoon.</li>
