@@ -44,15 +44,23 @@ canvas{display:block;touch-action:none;position:absolute;left:0;top:0}
 .bar{font-size:13px;text-align:center}
 .bar i{display:block;height:7px;border:1.5px solid var(--ink);border-radius:5px;background:#eee;overflow:hidden;margin-top:1px}
 .bar i s{display:block;height:100%;background:var(--leaf)}
-#tools{display:flex;gap:6px;overflow-x:auto;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#e9dfc9;border-top:2px solid var(--ink);scrollbar-width:none}
-#tools::-webkit-scrollbar{display:none}
+#tools{display:block;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#e9dfc9;border-top:2px solid var(--ink)}
+.trow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:stretch;padding-top:3px}
+.pins,.tabs{display:flex;gap:5px;flex:0 0 auto}
+.tlist{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:5px;padding-top:3px}
+.trow::-webkit-scrollbar,.tlist::-webkit-scrollbar{display:none}
+.ttab{flex:0 0 auto;position:relative;min-width:46px;border:2px solid var(--ink);background:#f6efe0;border-radius:11px 13px 10px 12px;padding:2px 4px;font-size:11.5px;line-height:1.05;color:#4a3b30}
+.ttab .ic{font-size:21px;display:block;line-height:1.2}
+.ttab.on{background:#ffe27a}
+.ttab.has:not(.on){box-shadow:inset 0 -5px 0 #ffcf3f}
+.ttab.lk .ic{opacity:.5}
+.ttab.new::after{content:'';position:absolute;top:-5px;right:-5px;width:12px;height:12px;border-radius:50%;background:#e74c3c;border:2px solid var(--ink)}
+.tsep{flex:0 0 2px;background:#b9a98a;margin:3px 1px}
+@media not ((orientation:landscape) and (min-width:700px)){.trow .tool{min-height:0;padding:2px 6px}.trow .tool .ic{font-size:19px}.trow .tool .c{display:none}.ttab{padding:2px 4px 1px;font-size:10.5px}.ttab .ic{font-size:18px}}
 .tool{flex:0 0 auto;min-width:62px;border:2px solid var(--ink);background:#fff;border-radius:12px 14px 11px 13px;padding:3px 5px 2px;text-align:center;font-size:13.5px;line-height:1.05;transition:transform .1s}
 .tool .ic{font-size:22px;display:block;line-height:1.15}
 img.emo{height:1.15em;width:auto;vertical-align:-.25em}
 .tool .ic img.emo{height:1.25em;vertical-align:-.2em}
-.tgrp{flex:0 0 auto;display:flex;align-items:center;justify-content:center;border-left:2px solid #b9a98a;padding-left:3px;margin-left:2px;font-size:11.5px;color:#6b5a4a;letter-spacing:.3px}
-.tgrp:first-child{border-left:none;margin-left:0;padding-left:0}
-.tgrp span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
 .tool .c{display:block;font-size:12.5px;color:#6b5a4a}
 .tool.sel{background:#ffe27a;transform:translateY(-3px);box-shadow:0 3px 0 var(--ink)}
 .tool.poor .c{color:#c0392b}
@@ -81,13 +89,13 @@ img.emo{height:1.15em;width:auto;vertical-align:-.25em}
 @media (orientation:landscape) and (min-width:700px){
   body{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
   #hud{grid-column:1/3;grid-row:1}
-  #tools{grid-column:1;grid-row:2/4;display:grid;grid-template-columns:1fr 1fr;align-content:start;grid-auto-rows:max-content;gap:7px;width:184px;padding:8px;overflow-x:hidden;overflow-y:auto;border-top:none;border-right:2px solid var(--ink)}
+  #tools{grid-column:1;grid-row:2/4;display:block;width:184px;padding:8px;overflow-x:hidden;overflow-y:auto;border-top:none;border-right:2px solid var(--ink)}
+  .trow{display:block;overflow:visible}.pins{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tsep{display:none}
+  .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:9px 0 2px}.ttab{min-width:0;padding:3px 0 2px}.ttab .lb{display:none}
+  .tlist{display:grid;grid-template-columns:1fr 1fr;gap:7px;overflow:visible;align-content:start;grid-auto-rows:max-content}
   #stage{grid-column:2;grid-row:2}
   #info{grid-column:2;grid-row:3}
   .tool{min-width:0;min-height:58px;font-size:14.5px}
-  .tgrp{grid-column:1/3;border-left:none;border-bottom:2px solid #b9a98a;margin:5px 0 -2px;padding:0 2px 1px;justify-content:flex-start;font-size:14px}
-  .tgrp:first-child{margin-top:0}
-  .tgrp span{writing-mode:horizontal-tb;transform:none}
   .tool .ic{font-size:25px}
   .tool.sel{transform:none;box-shadow:0 0 0 3px var(--ink)}
 }
@@ -1963,20 +1971,40 @@ function render(){
 let tool='katso',selWorm=0,paused=false,speed=1;
 const TOOLS=[{id:'katso',ic:'👆',name:'Valitse'},{id:'pyydaLehti',ic:'🍃',name:'Hae\nlehtiä',act:true},{id:'pyydaKokki',ic:'🍳',name:'Kokkaa',act:true},{id:'kaiva',ic:'⛏️',name:'Kaiva',cost:1},{id:'tikkaat',ic:'🪜',name:'Tikkaat',cost:LADDER_COST},{id:'paikkaa',ic:'🧱',name:'Korjaa',cost:1},{id:'purku',ic:'🧹',name:'Pura'},
   ...Object.entries(ROOMS).map(([id,d])=>({id,ic:d.ic,name:d.name.replace('huone','-\nhuone').replace('Salainen -\nhuone','Salainen\nhuone').replace('Ruokakomero','Ruoka-\nkomero').replace('Uloskäytävä','Ulos-\nkäytävä').replace('Sisäänkäynti','Sisään-\nkäynti').replace('Suurkeittiö','Suur-\nkeittiö').replace('Suurvarasto','Suur-\nvarasto').replace('Linnunpelätin','Linnun-\npelätin').replace('Aarrekammio','Aarre-\nkammio').replace('Kristallikruunu','Kristalli-\nkruunu').replace('Suihkulähde','Suihku-\nlähde'),cost:d.gem?0:d.cost,gem:d.gem,room:true}))];
-const TOOL_GROUPS=[['Työkalut',['katso','kaiva','tikkaat','paikkaa','purku']],['Pyydä madoilta',['pyydaLehti','pyydaKokki']],['Perusasiat',['ulos','keittio','makuu','kaivo','kylpy','komero','wc','lasten']],['Hyvinvointi ja turva',['laakari','olo','askartelu','takka','salainen','pelatin']],['Isot rakennukset 🔓',['hissi','suurkeittio','makuusali','suurvarasto']],['Aarteet ✨',['aarre','taulu','kruunu','suihku']]];
+const TOOL_PINS=['katso','kaiva'];
+const TOOL_TABS=[['tyo','🛠️','Työkalut',['tikkaat','paikkaa','purku','pyydaLehti','pyydaKokki']],['koti','🏠','Koti',['ulos','keittio','makuu','kaivo','kylpy','komero','wc','lasten']],['hyva','💛','Hyvinvointi',['laakari','olo','askartelu','takka','salainen','pelatin']],['iso','🏰','Isot',['hissi','suurkeittio','makuusali','suurvarasto']],['aarre','✨','Aarteet',['aarre','taulu','kruunu','suihku']]];
+let toolTab='koti';
+const tabOf=id=>(TOOL_TABS.find(t=>t[3].includes(id))||[])[0];
+function toolBtn(t){
+  const b=document.createElement('button');b.className='tool'+(t.id===tool?' sel':'');b.dataset.id=t.id;
+  b.innerHTML=`<span class="ic">${wellIc(t.ic)}</span>${t.name.replace('\n','<br>')}${t.gem?`<span class="c">${t.gem} 💰</span>`:t.cost?`<span class="c">${t.cost} 🟫</span>`:''}`;
+  b.onclick=()=>{sfx('click');if(t.act){request(t.id);return;}if(!unlocked(t.id)){const d=ROOMS[t.id];toast(`<span class="t">🔒 ${d.ic} ${d.name}</span><br>Avautuu, kun talossa on asunut ${UNLOCK[t.id]} matoa (nyt enimmillään ${G.maxWorms||0}). Pidä madot tyytyväisinä, niin lastenhuoneessa syntyy vauvoja.<br><small>${d.desc}</small>`);return;}
+    tool=t.id;selWorm=0;document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('sel',x.dataset.id===tool));document.querySelectorAll('.ttab').forEach(x=>x.classList.toggle('has',x.dataset.tab===tabOf(tool)));toolInfo();};
+  return b;}
 function buildTools(){
   const el=document.getElementById('tools');el.innerHTML='';
-  const seen=new Set(TOOL_GROUPS.flatMap(g=>g[1])),groups=[...TOOL_GROUPS,['Muut',TOOLS.map(t=>t.id).filter(id=>!seen.has(id)&&id!=='kellari')]]; // vanhaa kellaria ei enää rakenneta, vanhat voi purkaa
-  for(const [title,ids] of groups)for(const [i,id] of ids.entries()){const t=TOOLS.find(x=>x.id===id);if(!t)continue;
-    if(i===0){const h=document.createElement('div');h.className='tgrp';h.innerHTML='<span>'+title+'</span>';el.appendChild(h);}
-    const b=document.createElement('button');b.className='tool'+(t.id===tool?' sel':'');b.dataset.id=t.id;
-    b.innerHTML=`<span class="ic">${wellIc(t.ic)}</span>${t.name.replace('\n','<br>')}${t.gem?`<span class="c">${t.gem} 💰</span>`:t.cost?`<span class="c">${t.cost} 🟫</span>`:''}`;
-    b.onclick=()=>{sfx('click');if(t.act){request(t.id);return;}if(!unlocked(t.id)){const d=ROOMS[t.id];toast(`<span class="t">🔒 ${d.ic} ${d.name}</span><br>Avautuu, kun talossa on asunut ${UNLOCK[t.id]} matoa (nyt enimmillään ${G.maxWorms||0}). Pidä madot tyytyväisinä, niin lastenhuoneeseen syntyy vauvoja.<br><small>${d.desc}</small>`);return;}tool=t.id;selWorm=0;document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('sel',x.dataset.id===tool));toolInfo();};el.appendChild(b);}
+  const okIds=TOOLS.map(t=>t.id).filter(id=>!TOOL_PINS.includes(id)&&id!=='kellari'&&(ROOMS[id]?unlocked(id):true));
+  if(!G.seenT)G.seenT=okIds.slice(); // vanhoissa tallennuksissa kaikki nykyiset ovat jo tuttuja
+  const row=document.createElement('div');row.className='trow';
+  const pins=document.createElement('div');pins.className='pins';for(const id of TOOL_PINS){const t=TOOLS.find(x=>x.id===id);if(t)pins.appendChild(toolBtn(t));}
+  const sep=document.createElement('div');sep.className='tsep';
+  const tabs=document.createElement('div');tabs.className='tabs';
+  for(const [key,ic,name,ids] of TOOL_TABS){const b=document.createElement('button');b.dataset.tab=key;b.title=name;
+    const anyOk=ids.some(id=>!ROOMS[id]||unlocked(id)),fresh=ids.some(id=>okIds.includes(id)&&!G.seenT.includes(id));
+    b.className='ttab'+(key===toolTab?' on':'')+(key===tabOf(tool)?' has':'')+(anyOk?'':' lk')+(fresh&&key!==toolTab?' new':'');
+    b.innerHTML=`<span class="ic">${ic}</span><span class="lb">${name}</span>`;
+    b.onclick=()=>{sfx('click');toolTab=key;buildTools();};tabs.appendChild(b);}
+  row.append(pins,sep,tabs);el.appendChild(row);
+  const cur=TOOL_TABS.find(t=>t[0]===toolTab)||TOOL_TABS[1];
+  for(const id of cur[3])if(okIds.includes(id)&&!G.seenT.includes(id))G.seenT.push(id);
+  const list=document.createElement('div');list.className='tlist';
+  for(const id of cur[3]){const t=TOOLS.find(x=>x.id===id);if(t)list.appendChild(toolBtn(t));}
+  el.appendChild(list);
 }
 function checkUnlocks(){
   G.unl=G.unl||Object.keys(UNLOCK).filter(unlocked);
   for(const t in UNLOCK)if(unlocked(t)&&!G.unl.includes(t)){G.unl.push(t);const d=ROOMS[t];
-    showBanner(`🔓 Uutta avautui: ${d.ic} ${d.name}!`,'good',6);sfx('fanfare',1);toast(`<span class="t">🔓 ${d.ic} ${d.name}</span><br>${d.desc}`);}
+    showBanner(`🔓 Uutta avautui: ${d.ic} ${d.name}!`,'good',6);sfx('fanfare',1);toast(`<span class="t">🔓 ${d.ic} ${d.name}</span><br>${d.desc}`);buildTools();}
 }
 function toolInfo(){
   const t=TOOLS.find(x=>x.id===tool);
