@@ -1010,7 +1010,7 @@ const FD=8,FW=COLS*FD,FH=H*FD,F_EMPTY=0,F_SOIL=1,F_ROCK=2,F_DIRT=3,F_WATER=4,F_W
 let fmat=new Uint8Array(FW*FH),fshade=new Uint8Array(FW*FH),fstamp=new Uint32Array(FW*FH),fframe=0,crumbleQ=[],nDirt=0,nWater=0,fineDirty=true,shakeT=0;
 for(let i=0;i<fshade.length;i++)fshade[i]=Math.random()*255;
 function blockSolidAt(r,c){if(r<0)return false;if(!inB(r,c))return true;const t=G.grid[r][c].t;return t==='soil'||t==='rock';}
-function hasFloor(r,c){if(!inB(r,c)||!inB(r+1,c))return false;const a=G.grid[r][c],b=G.grid[r+1][c];if(!walk(r,c)||!walk(r+1,c))return false;if(a.t==='shaft'||b.t==='shaft')return false;return !!(a.room||b.room)||!(a.mole||b.mole);}
+function hasFloor(r,c){if(!inB(r,c)||!inB(r+1,c))return false;const a=G.grid[r][c],b=G.grid[r+1][c];if(!walk(r,c)||!walk(r+1,c))return false;if(a.t==='shaft'||b.t==='shaft')return false;return !!(a.room||b.room)||!(a.mole&&b.mole);}
 function ladderAt(r,c){return hasFloor(r,c)&&!!G.grid[r][c].lad;} // tikkaat ruudun (r,c) lattiassa, rakennetaan Tikkaat-työkalulla
 function autoLadder(r,c){if(!hasFloor(r,c))return false;let a=c,b=c;while(hasFloor(r,a-1))a--;while(hasFloor(r,b+1))b++;return c===Math.floor((a+b)/2);} // vanhojen tallennusten automaattitikkaat
 function reachSet(){const sn=new Set(),seed=(r0,c0)=>{sn.add(r0*COLS+c0);bfs(r0,c0,(rr,cc)=>{sn.add(rr*COLS+cc);return false;});};if(SHAFT>=0)for(let r=0;r<ROWS;r++)seed(r,SHAFT);for(const rm of G.rooms)if(rm.type==='ulos')seed(rm.r,rm.c);return sn;}
@@ -1091,7 +1091,9 @@ function stepCA(){
   syncWater();
 }
 function dirtLift(w){const fx=Math.floor(w.x*FD);if(fx<0||fx>=FW)return 0;let fy=Math.min(FH-1,Math.floor((w.y+.03)*FD));
-  while(fy>0&&(fmat[fy*FW+fx]===F_SOIL||fmat[fy*FW+fx]===F_ROCK||fmat[fy*FW+fx]===F_WOOD))fy--;let n=0;while(fy>0&&fmat[fy*FW+fx]===F_DIRT&&n<6){n++;fy--;}return n/FD;}
+  while(fy>0&&(fmat[fy*FW+fx]===F_SOIL||fmat[fy*FW+fx]===F_ROCK||fmat[fy*FW+fx]===F_WOOD))fy--;let n=0;while(fy>0&&fmat[fy*FW+fx]===F_DIRT&&n<10){n++;fy--;}return n/FD+holeHop(w);}
+function holeHop(w){if(w.state!=='surface')return 0;const c0=Math.floor(w.x); // nurmen reiän yli hypätään
+  for(const h of [c0-1,c0,c0+1])if(roofHole(h)){const t=(w.x-(h-.15))/1.3;if(t>0&&t<1)return Math.sin(t*Math.PI)*.32;}return 0;}
 function tramplDirt(w){const fx=Math.floor(w.x*FD)+Math.floor((rnd()-.5)*3);if(fx<0||fx>=FW)return;let fy=Math.min(FH-1,Math.floor((w.y+.03)*FD));
   while(fy>0&&(fmat[fy*FW+fx]===F_SOIL||fmat[fy*FW+fx]===F_ROCK||fmat[fy*FW+fx]===F_WOOD))fy--;let top=-1;while(fy>0&&fmat[fy*FW+fx]===F_DIRT){top=fy;fy--;}if(top>=0)fmat[top*FW+fx]=F_EMPTY;}
 
