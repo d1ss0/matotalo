@@ -24,6 +24,10 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;-webkit-user-
 .stat b{font-weight:normal;font-size:17px}
 .sp{flex:1}
 .btns{display:flex;gap:4px;margin-left:auto;flex-wrap:nowrap}
+#bQuest{position:relative}#bQuest.new::after{content:'';position:absolute;top:-4px;right:-4px;width:11px;height:11px;border-radius:50%;background:#e74c3c;border:2px solid var(--ink)}
+.qrow{border:2px solid var(--ink);border-radius:12px 14px 11px 13px;background:#fff;padding:6px 10px;margin:7px 0}.qrow.done{background:#e3f4d8}
+.qbar{height:9px;border:1.5px solid var(--ink);border-radius:5px;background:#eee6da;margin-top:4px;overflow:hidden}.qbar s{display:block;height:100%;background:#2f9b6e}
+.qrew{float:right;font-size:.9em;color:#6b5a4a}
 #bSpeed{width:44px;padding:0;text-align:center;overflow:hidden}
 button{font-family:inherit;color:var(--ink);cursor:pointer}
 .hbtn{border:2px solid var(--ink);background:#fff;border-radius:10px 12px 10px 13px;font-size:17px;padding:0 8px;line-height:1.35;white-space:nowrap}
@@ -120,6 +124,7 @@ img.emo{height:1.15em;width:auto;vertical-align:-.25em}
   <button class="hbtn" id="bHome" title="Koti">🏠</button>
   <button class="hbtn" id="bZoom" title="Lähennä tai loitonna">🔍</button>
   <button class="hbtn" id="bSpeed">▶︎</button>
+  <button class="hbtn" id="bQuest" title="Tehtävät">📜</button>
   <button class="hbtn" id="bHelp">?</button>
   </span>
 </div>
@@ -168,7 +173,11 @@ const FLOOR=.94;
 // isommat huoneet avautuvat, kun talossa on asunut tarpeeksi matoja
 const TW=t=>(ROOMS[t]&&ROOMS[t].w)||2; // huonetyypin leveys ruutuina
 const RW=rm=>rm.w||2,RCX=rm=>rm.c+RW(rm)/2; // rakennetun huoneen leveys ja keskikohta
-const TREAS={kolikko:{ic:'🪙',v:1,n:'Kolikko'},simpukka:{ic:'🐚',v:1,n:'Simpukka'},ruukku:{ic:'🏺',v:2,n:'Ruukku'},kide:{ic:'💎',v:3,n:'Jalokivi'}};
+const TREAS={kolikko:{ic:'🪙',v:1,n:'Kolikko'},simpukka:{ic:'🐚',v:1,n:'Simpukka'},ruukku:{ic:'🏺',v:2,n:'Ruukku'},kide:{ic:'💎',v:3,n:'Jalokivi'},fossiili:{ic:'🦴',v:2,n:'Fossiili'},
+  kruunuM:{ic:'👑',v:8,n:'Muinainen kruunu'},patsas:{ic:'🗿',v:5,n:'Ikivanha matopatsas'},kaarna:{ic:'📜',v:4,n:'Ikivanha kaarnakirja'},sormus:{ic:'💍',v:5,n:'Muinainen sormus'},kultamuna:{ic:'🥚',v:6,n:'Kultamuna'},malja:{ic:'🏆',v:6,n:'Kultamalja'}};
+const CLAY_R=5,DEEP_R=10; // savikerros ja syvämaa alkavat näiltä riveiltä
+const digCost=r=>r>=DEEP_R?3:r>=CLAY_R?2:1;
+const layerName=r=>r>=DEEP_R?'syvämaata':r>=CLAY_R?'savea':'multaa';
 const treasures=()=>G.treasures||(G.treasures=[]),fountains=()=>G.fountains||(G.fountains=[]);
 const UNLOCK={pelatin:5,hissi:8,suurkeittio:15,makuusali:15,suurvarasto:20};
 const unlocked=t=>!UNLOCK[t]||(G.maxWorms||0)>=UNLOCK[t];
@@ -244,6 +253,50 @@ function nearFire(r,c){for(const rm of G.rooms)if(rm.type==='takka'&&(rm.dmg||0)
 function coldAt(r,c){return r+.5<frostDepth()&&!nearFire(r,c);}
 let P=PALS[0],SNOW=0,FROST=0;
 let lift={y:1,dir:0,doorT:0};
+function genCaves(){ // kätketyt kristalliluolat savikerroksessa ja muinaiset rauniot pohjalla
+  if(G.caves)return;G.caves=[];const rr=Math.random;
+  const tryPlace=(type,r0,r1,len,force)=>{for(let k=0;k<200;k++){const r=r0+Math.floor(rr()*(r1-r0+1)),c=1+Math.floor(rr()*(COLS-len-2));const cells=[];let ok=true;
+      for(let i=0;i<len;i++){const q=G.grid[r][c+i];if(q.t==='rock'&&force){}else if(q.t!=='soil'||q.cave){ok=false;break;}cells.push([r,c+i]);}
+      if(!ok)continue;if(G.caves.some(cv=>cv.cells.some(([a,b])=>Math.abs(a-r)<2&&b>=c-2&&b<=c+len+1)))continue;
+      const id=G.caves.length+1;for(const [a,b] of cells){G.grid[a][b].t='soil';G.grid[a][b].cave=id;}G.caves.push({id,type,cells,open:false});return true;}return false;};
+  tryPlace('kide',6,9,3,false);tryPlace('kide',6,9,4,false);tryPlace('rauniot',ROWS-2,ROWS-2,6,true);
+}
+function openCave(cv){
+  if(cv.open)return;cv.open=true;const T0=cv.type==='kide';
+  for(const [r,c] of cv.cells){const q=G.grid[r][c];if(q.t==='soil'||q.t==='rock')q.t='tun';q.mole=false;}
+  const items=T0?cv.cells.map(()=> 'kide'):['kruunuM','patsas','kaarna','sormus','kultamuna','malja'];
+  cv.cells.forEach(([r,c],i)=>{if(items[i])treasures().push({id:G.nextId++,r,c,k:items[i],claim:0});});
+  if(T0)G.stats.caveKide=(G.stats.caveKide||0)+1;else G.stats.ruins=true;
+  dirty=true;fineDirty=true;shakeT=.6;sfx('fanfare',1);G.xp+=30;
+  const [r0,c0]=cv.cells[Math.floor(cv.cells.length/2)];for(let i=0;i<30;i++)parts.push({x:c0+.5,y:SKY+r0+.5,vx:(rnd()-.5)*5,vy:-rnd()*3,t:1,col:T0?['#c9a0ff','#8fd0ff','#fff'][i%3]:['#ffe066','#d8b04a','#fff'][i%3]});
+  if(T0){showBanner('💎 Löysit kristalliluolan!','good',6);toast('<span class="t">💎 Kristalliluola!</span><br>Luolan seinät kimaltelevat, ja lattialla on jalokiviä. '+(countRooms('aarre')?'Madot kantavat ne aarrekammioon.':'Rakenna 💰 Aarrekammio, niin madot kantavat ne talteen.'));}
+  else{showBanner('🏛️ Löysit muinaisen matokaupungin rauniot!','good',8);toast('<span class="t">🏛️ Muinainen matokaupunki!</span><br>Ikivanhat madot rakensivat tänne kivisen kaupungin kauan sitten. Raunioissa on aarteita: 👑 kruunu, 🗿 patsas, 📜 kaarnakirja, 💍 sormus, 🥚 kultamuna ja 🏆 malja. '+(countRooms('aarre')?'Madot kantavat ne aarrekammioon.':'Rakenna 💰 Aarrekammio, niin madot kantavat ne talteen.'));}
+}
+function caveTick(){for(const cv of G.caves||[])if(!cv.open&&cv.cells.some(([r,c])=>G.grid[r][c].t==='tun'))openCave(cv);}
+function drawCaveBacks(){ // avatun luolan seinät ja koristeet (maan alle, huoneiden tasolle)
+  for(const cv of G.caves||[]){if(!cv.open)continue;
+    for(const [r,c] of cv.cells){const x=c,y=SKY+r,sr=mulberry(r*97+c*13);
+      if(cv.type==='kide'){ctx.fillStyle='rgba(70,40,110,.55)';ctx.fillRect(x,y,1,1);
+        const gl=ctx.createRadialGradient(x+.5,y+.5,.05,x+.5,y+.5,.8);gl.addColorStop(0,'rgba(200,160,255,.35)');gl.addColorStop(1,'rgba(200,160,255,0)');ctx.fillStyle=gl;ctx.fillRect(x-.3,y-.3,1.6,1.6);
+        for(let i=0;i<5;i++){const top=i%2===0,cx=x+.1+sr()*.8,h=.14+sr()*.2,wd=.05+sr()*.04,tw=Math.sin(T*2.5+i+c)*.5+.5;
+          ctx.fillStyle=['#c9a0ff','#8fd0ff','#f3b6ff'][i%3];ctx.globalAlpha=.75+.25*tw;ctx.beginPath();
+          if(top){ctx.moveTo(cx-wd,y+.04);ctx.lineTo(cx,y+.04+h);ctx.lineTo(cx+wd,y+.04);}else{ctx.moveTo(cx-wd,y+.95);ctx.lineTo(cx,y+.95-h);ctx.lineTo(cx+wd,y+.95);}
+          ctx.closePath();ctx.fill();ctx.globalAlpha=1;ink(.012,'rgba(40,20,60,.7)');ctx.stroke();}}
+      else{ctx.fillStyle='#8f8a80';ctx.fillRect(x,y,1,1);ink(.02,'rgba(50,45,40,.55)');
+        for(let row=0;row<4;row++){const yy=y+row*.25,off=row%2?.25:0;ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(x+1,yy);ctx.stroke();for(let bx=off;bx<1;bx+=.5){ctx.beginPath();ctx.moveTo(x+bx,yy);ctx.lineTo(x+bx,yy+.25);ctx.stroke();}}
+        ctx.fillStyle='rgba(120,150,70,.35)';for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(x+sr(),y+sr()*.9,.08,.04,0,0,7);ctx.fill();}}}
+    if(cv.type==='rauniot'){const [r,c0]=cv.cells[0],n=cv.cells.length,y=SKY+r;
+      for(let i=0;i<=n;i+=2){const px=c0+i;ctx.fillStyle='#b9b3a6';ctx.fillRect(px-.08,y+.12,.16,.84);ink(.025);ctx.strokeRect(px-.08,y+.12,.16,.84);ctx.fillStyle='#cfc9bb';ctx.fillRect(px-.13,y+.08,.26,.07);ctx.strokeRect(px-.13,y+.08,.26,.07);}
+      ink(.035,'rgba(60,52,44,.8)');for(let i=0;i<n;i+=2){ctx.beginPath();ctx.arc(c0+i+1,y+.5,.92,Math.PI*1.12,Math.PI*1.88);ctx.stroke();}
+      label('MUINAINEN MATOKAUPUNKI',c0+n/2,y+.02,cv.id+7);}}
+}
+function drawCaveHints(){ // avaamattomien luolien kimallus mullassa
+  for(const cv of G.caves||[]){if(cv.open)continue;const kide=cv.type==='kide';
+    for(const [r,c] of cv.cells){if(G.grid[r][c].t!=='soil')continue;const sr=mulberry(r*41+c*7);
+      for(let i=0;i<(kide?2:1);i++){const ph=(T*.35+sr()+i*.5)%1,a=Math.max(0,Math.sin(ph*Math.PI))*(kide?.9:.45);if(a<.05)continue;
+        const x=c+.15+sr()*.7,y=SKY+r+.15+sr()*.7,rr=.05*a+.02;ctx.globalAlpha=a;ctx.fillStyle=kide?'#e6d2ff':'#ffe9a0';
+        ctx.beginPath();ctx.moveTo(x,y-rr*2);ctx.lineTo(x+rr*.6,y);ctx.lineTo(x,y+rr*2);ctx.lineTo(x-rr*.6,y);ctx.closePath();ctx.fill();ctx.globalAlpha=1;}}}
+}
 function newGame(){
   const grid=[];
   for(let r=0;r<ROWS;r++){grid.push([]);for(let c=0;c<COLS;c++)grid[r].push({t:'soil',room:0});}
@@ -259,6 +312,7 @@ function newGame(){
   for(let i=0;i<4;i++){const w=spawnWorm(0,0,i===3);if(i<3)w.age=BABY_AGE+w.life*(.1+.13*i);
     w.state='surface';w.sphase='arrive';w.x=CX-8.5-i*.9;w.y=SKY-.08;w.dir=1;w.campX=CX+.5+[-.4,1.1,-1.6,.5][i];w.timer=0;resetTrail(w);}
   lift={y:1,dir:0,doorT:0};
+  genCaves();G.q={done:[],gen:[],n:0};
   assignShifts();
 }
 function addRoom(type,r,c){
@@ -288,6 +342,7 @@ function addMulta(v){const cap=multaCap(),was=G.multa;G.multa=Math.max(was,Math.
 let ghosts=[];
 function killWorm(w,cause){
   if(w.dead)return;w.dead=true;
+  if(G.q&&seasonI()===3)G.q.wDeaths=(G.q.wDeaths||0)+1;
   if(w.carryT){const [tr,tc]=wCell(w);if(walkB(tr,tc))treasures().push({id:G.nextId++,r:tr,c:tc,k:w.carryT,claim:0});w.carryT=null;}
   if(w.state==='use'){const rm=roomById(w.room);if(rm)rm.use=Math.max(0,rm.use-1);}
   for(const kk of kitchens())if(kk.cook===w.id)kk.cook=0;
@@ -562,13 +617,13 @@ function arrive(w){
   else if(it==='deliver'){
     if(rm&&(isKit(rm.type)||isStore(rm.type))&&w.carry){
       const n=w.carryN||1,add=Math.min(n,Math.max(0,(isKit(rm.type)?kcap(rm):pcap(rm))-rm.leaves));
-      if(add>0){rm.leaves+=add;if(!w.fromStore)G.stats.leafIn=true;sfx('plink',.2);floats.push({x:w.x,y:w.y-.4,txt:'+'+add+' 🍃',t:1.4,col:'#2f9b6e'});}
+      if(add>0){rm.leaves+=add;if(!w.fromStore){G.stats.leafIn=true;G.stats.leafTot=(G.stats.leafTot||0)+add;}sfx('plink',.2);floats.push({x:w.x,y:w.y-.4,txt:'+'+add+' 🍃',t:1.4,col:'#2f9b6e'});}
       if(n-add>0)w.carryN=n-add;else{w.carry=false;w.carryN=0;w.fromStore=false;}
       w.timer=0; // jos jäi yli, decide etsii toisen paikan
     }}
   else if(it==='treasure'){const t=treasures().find(q=>q.id===w.tgt&&q.r===r&&q.c===c);
     if(t&&!w.carryT){G.treasures=treasures().filter(q=>q!==t);w.carryT=t.k;w.tgt=0;sfx('sparkle',.5);floats.push({x:w.x,y:w.y-.45,txt:TREAS[t.k].ic+'!',t:1.2,col:'#b8860b'});}w.timer=0;}
-  else if(it==='stash'){if(rm&&rm.type==='aarre'&&w.carryT){const v=TREAS[w.carryT].v;G.aarteet=(G.aarteet||0)+v;w.carryT=null;sfx('chime',.6);floats.push({x:w.x,y:w.y-.45,txt:'+'+v+' 💰',t:1.5,col:'#b8860b'});
+  else if(it==='stash'){if(rm&&rm.type==='aarre'&&w.carryT){const v=TREAS[w.carryT].v;G.aarteet=(G.aarteet||0)+v;G.stats.aTot=(G.stats.aTot||0)+v;w.carryT=null;sfx('chime',.6);floats.push({x:w.x,y:w.y-.45,txt:'+'+v+' 💰',t:1.5,col:'#b8860b'});
       if(!G.stats.aarre1){G.stats.aarre1=true;toast('<span class="t">💰 Ensimmäinen aarre talletettu!</span><br>Aarteilla voit rakentaa hienoja juttuja: 🖼️ taulun (2 💰), ✨ kristallikruunun (5 💰) tai ⛲ suihkulähteen (8 💰). Löydät ne työkalujen "Aarteet"-ryhmästä.');}}w.timer=0;}
   else if(it==='restock'){if(rm&&isStore(rm.type)&&rm.leaves>0&&!w.carry){const n=Math.min(3,rm.leaves);rm.leaves-=n;w.carry=true;w.carryN=n;w.fromStore=true;floats.push({x:w.x,y:w.y-.4,txt:'-'+n+' 🍃',t:1.2,col:'#6b5a4a'});}w.timer=0;}
   w.goalRoom=0;
@@ -714,7 +769,7 @@ function updateWorm(w,dt){
     case 'cook':{const rm=roomById(w.room);if(!rm){w.state='idle';w.timer=0;break;}
       moveToward(w,rm.c+.5+Math.sin(T*1.5+w.id)*.12,SKY+rm.r+FLOOR,dt*.6);
       w.timer-=dt*(insp(w)?1.3:1);w.shiftT+=dt;
-      if(w.timer<=0){w.timer=rm.type==='suurkeittio'?2.5:5;if(rm.leaves>0){rm.leaves--;rm.food=Math.min(fcap(rm),rm.food+2);gainMulta(5,w.x,w.y-.5);}}
+      if(w.timer<=0){w.timer=rm.type==='suurkeittio'?2.5:5;if(rm.leaves>0){rm.leaves--;rm.food=Math.min(fcap(rm),rm.food+2);gainMulta(5,w.x,w.y-.5);G.stats.cookTot=(G.stats.cookTot||0)+1;}}
       const low=Object.entries(n).some(([kk,v])=>v<25&&NEED_ROOM[kk].some(t=>!isKit(t)&&countRooms(t)>0));
       if(rm.leaves<=0||w.shiftT>50||low||sleepTime(w)||inDanger(w)||broken(rm)){rm.cook=0;w.state='idle';w.timer=.3;w.room=0;}
       break;}
@@ -1146,6 +1201,12 @@ function makeTex(){
     for(let q=0;q<len;q+=.08){x+=Math.cos(a)*.08;y+=Math.sin(a)*.08;a+=(R()-.5)*.35;pts.push([x,y]);}
     const w=.045+R()*.03;for(const [col,lw] of [['#5c3517',w+.04],['#f0d29a',w]]){t.strokeStyle=col;for(let k=1;k<pts.length;k++){t.lineWidth=lw*(1-k/pts.length*.7);t.beginPath();t.moveTo(pts[k-1][0],pts[k-1][1]);t.lineTo(pts[k][0],pts[k][1]);t.stroke();}}}
   for(let i=0;i<5;i++){const x=1+R()*(COLS-2),y=SKY+ROWS-1.5-R()*2;t.strokeStyle='#efe0c0';t.lineWidth=.035;t.beginPath();for(let a=0;a<Math.PI*5;a+=.2){const r=.02+a*.018;t.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}t.stroke();}
+  {const wave=(y0,k)=>{t.beginPath();t.moveTo(0,H);t.lineTo(0,y0);for(let x=0;x<=COLS;x+=.25)t.lineTo(x,y0+Math.sin(x*.9+k)*.12+Math.sin(x*.31+k*2)*.16);t.lineTo(COLS,H);t.closePath();};
+   wave(SKY+CLAY_R,1);t.fillStyle='rgba(178,72,38,.30)';t.fill();
+   for(let i=0;i<160*WK;i++){const x=R()*COLS,y=SKY+CLAY_R+.3+R()*(DEEP_R-CLAY_R-.3),r=.08+R()*.2;t.fillStyle='rgba(205,110,70,.22)';t.beginPath();t.ellipse(x,y,r*1.6,r*.35,(R()-.5)*.3,0,7);t.fill();}
+   wave(SKY+DEEP_R,4);t.fillStyle='rgba(48,34,58,.42)';t.fill();
+   for(let i=0;i<140*WK;i++){const x=R()*COLS,y=SKY+DEEP_R+.3+R()*(ROWS-DEEP_R-.3),r=.03+R()*.06;t.fillStyle=R()<.5?'rgba(200,190,210,.35)':'rgba(20,12,26,.35)';t.beginPath();t.ellipse(x,y,r,r*.8,R()*3,0,7);t.fill();}
+   for(const [y0,k] of [[SKY+CLAY_R,1],[SKY+DEEP_R,4]]){t.strokeStyle='rgba(60,28,12,.35)';t.lineWidth=.06;t.beginPath();for(let x=0;x<=COLS;x+=.25)t.lineTo(x,y0+Math.sin(x*.9+k)*.12+Math.sin(x*.31+k*2)*.16);t.stroke();}}
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(G.grid[r][c].t==='rock'){const sr=mulberry(r*31+c),cx=c+.5,cy=SKY+r+.5;
     t.beginPath();for(let a=0;a<12;a++){const an=a/12*Math.PI*2,rad=.43+(sr()-.5)*.06;t.lineTo(cx+Math.cos(an)*rad,cy+Math.sin(an)*rad*.86);}t.closePath();
     const gg=t.createLinearGradient(0,cy-.4,0,cy+.4);gg.addColorStop(0,'#cfccc3');gg.addColorStop(1,'#8d8a82');t.fillStyle=gg;t.fill();t.strokeStyle='#3a2a1e';t.lineWidth=.05;t.stroke();
@@ -1917,9 +1978,11 @@ function render(){
   ctx.setTransform(S*DPR,0,0,S*DPR,(-camX+shx*S)*DPR,(-camY+shy*S)*DPR);
   drawSky();
   ctx.drawImage(backC,0,0,COLS,H);
+  drawCaveBacks();
   for(const rm of G.rooms)drawRoom(rm);
   drawShaft();
   ctx.drawImage(groundC,0,0,COLS,H);
+  drawCaveHints();
   const ev=G.ev&&G.ev.phase==='active'?G.ev.type:'';
   if(ev==='kuivuus'){ctx.fillStyle='rgba(255,220,140,.12)';ctx.fillRect(0,SKY,COLS,ROWS);}
   drawFloors();
@@ -2009,7 +2072,7 @@ function checkUnlocks(){
 function toolInfo(){
   const t=TOOLS.find(x=>x.id===tool);
   if(tool==='katso')setInfo('<span class="t">👆 Valitse</span><br>Napauta matoa nähdäksesi, mitä se tekee ja tarvitsee. Napauta pinnalle pudonnutta lehteä 🍃, niin mato käy hakemassa sen.');
-  else if(tool==='kaiva')setInfo('<span class="t">⛏️ Kaiva</span> (1 🟫 / ruutu)<br>Napauta multaa käytävän vieressä. Kivet ovat liian kovia. Mullasta voi löytyä aarteita.');
+  else if(tool==='kaiva')setInfo('<span class="t">⛏️ Kaiva</span> (multa 1 🟫, savi 2 🟫, syvämaa 3 🟫 / ruutu)<br>Napauta maata käytävän vieressä. Kivet ovat liian kovia. Maasta löytyy aarteita – syvemmältä enemmän.');
   else if(tool==='tikkaat')setInfo('<span class="t">🪜 Tikkaat</span> ('+LADDER_COST+' 🟫)<br>Päällekkäisten käytävien ja huoneiden välissä on lattia. Napauta lattiaa kohdasta, johon haluat tikkaat – madot kulkevat kerrosten väliä vain tikkaita pitkin. Napauta tikkaita uudelleen, jos haluat purkaa ne.');
   else if(tool==='paikkaa')setInfo('<span class="t">🧱 Korjaa</span><br>Napauta käytävää täyttääksesi sen mullalla (1 🟫) – myyrän käytävät (oranssit reunat) päästävät sadevettä sisään. Napauta rikkinäistä huonetta korjataksesi sen.');
   else if(tool==='purku')setInfo('<span class="t">🧹 Pura</span><br>Napauta huonetta purkaaksesi sen. Saat puolet mullasta takaisin.');
@@ -2062,7 +2125,7 @@ function tap(px,py){
     if(bird.hp<=0){bird.leave=true;if(G.ev&&G.ev.type==='rastas')G.ev.t=Math.min(G.ev.t,.01);}else bird.tx=freeX(clamp(bird.x+(rnd()-.5)*4,.5,COLS-.5))??bird.x;return;}
   if(mole&&!mole.leave&&Math.hypot(x-mole.x,y-mole.y)<.8){mole.hp--;sfx('whoosh');floats.push({x:mole.x,y:mole.y-.5,txt:mole.hp>0?'Hus!':'Pois siitä!',t:1,col:'#c0392b'});
     for(let i=0;i<6;i++)parts.push({x:mole.x,y:mole.y,vx:(rnd()-.5)*3,vy:-rnd()*2,t:.6,col:'#ffd84d'});
-    if(mole.hp<=0){mole.leave=true;if(G.ev&&G.ev.type==='myyra')G.ev.t=Math.min(G.ev.t,.01);}return;}
+    if(mole.hp<=0){mole.leave=true;G.stats.moleOff=(G.stats.moleOff||0)+1;if(G.ev&&G.ev.type==='myyra')G.ev.t=Math.min(G.ev.t,.01);}return;}
   if(G.mess)for(const q of G.mess){if(Math.hypot(x-q.x,y-(q.y-.12))<.42){G.mess.splice(G.mess.indexOf(q),1);sfx('sparkle');floats.push({x:q.x,y:q.y-.4,txt:'Siivottu! ✨',t:1.4,col:'#2f9b6e'});
     for(let i=0;i<8;i++)parts.push({x:q.x,y:q.y-.1,vx:(rnd()-.5)*2.5,vy:-rnd()*2,t:.6,col:i%2?'#ffffff':'#bfe3ff'});return;}}
   if(G.piles)for(const q of G.piles){if(Math.hypot(x-q.x,y-(SKY-.25))<.6){
@@ -2133,8 +2196,11 @@ function tap(px,py){
       else toastOnce('welldeep',`⟦K⟧ Kaivo syveni – nyt se on ${wellDepth(c)} ruutua syvä. Syvempään kaivoon mahtuu enemmän sadevettä.`);
       return;}
     if(!adjWalk(r,c)&&!acrossWell(r,c)){toast('⛏️ Kaiva käytävän vierestä – tai kaivon alta, jos haluat syventää kaivoa.');return;}
-    if(G.multa<1){toast('Multa ei riitä. Madot tekevät multaa syödessään lehtiä.');return;}
-    G.multa-=1;sfx('dig');digFind(r,c,win);cell.t='tun';cell.mole=false;dirty=true;if(hasFloor(r,c)||hasFloor(r-1,c))toastOnce('ladhint','Kerrosten välissä on lattia. Rakenna siihen 🪜 Tikkaat, niin madot pääsevät kulkemaan kerroksesta toiseen.');if(bridgeAt(r,c-1)||bridgeAt(r,c+1)){sfx('build');const bc=bridgeAt(r,c-1)?c-1:c+1;floats.push({x:bc+.5,y:SKY+r+.6,txt:'Silta!',t:1.5,col:'#2a2320'});toast('<span class="t">🌉 Silta kaivon yli!</span><br>Kaivon kummallakin puolella on nyt käytävä, joten madot pääsevät kulkemaan sillan yli. Muista, että kaivon vesi voi valua käytäviin, jos kaivo täyttyy sillan korkeudelle asti.');}
+    const dc=digCost(r);if(G.multa<dc){toast(`Multa ei riitä – ${layerName(r)} kaivaminen maksaa ${dc} 🟫. Madot tekevät multaa syödessään lehtiä.`);return;}
+    if(r>=CLAY_R&&!(G.stats.deep>=CLAY_R))toast(r>=DEEP_R?'<span class="t">🪨 Syvämaa!</span><br>Täällä maa on kovaa ja tummaa: kaivaminen maksaa 3 🟫 ruudulta, mutta aarteita löytyy useammin.':'<span class="t">🧱 Savikerros!</span><br>Savi on raskasta kaivaa: 2 🟫 ruudulta. Savesta löytyy fossiileja ja jalokiviä – ja jostain kuulemma kristalliluolia…');
+    else if(r>=DEEP_R&&!(G.stats.deep>=DEEP_R))toast('<span class="t">🪨 Syvämaa!</span><br>Kaivaminen maksaa 3 🟫 ruudulta, mutta aarteita löytyy useammin. Sanotaan, että aivan pohjalla on muinaisen matokaupungin rauniot…');
+    G.stats.deep=Math.max(G.stats.deep||0,r);
+    G.multa-=dc;sfx('dig');digFind(r,c,win);cell.t='tun';cell.mole=false;dirty=true;if(hasFloor(r,c)||hasFloor(r-1,c))toastOnce('ladhint','Kerrosten välissä on lattia. Rakenna siihen 🪜 Tikkaat, niin madot pääsevät kulkemaan kerroksesta toiseen.');if(bridgeAt(r,c-1)||bridgeAt(r,c+1)){sfx('build');const bc=bridgeAt(r,c-1)?c-1:c+1;floats.push({x:bc+.5,y:SKY+r+.6,txt:'Silta!',t:1.5,col:'#2a2320'});toast('<span class="t">🌉 Silta kaivon yli!</span><br>Kaivon kummallakin puolella on nyt käytävä, joten madot pääsevät kulkemaan sillan yli. Muista, että kaivon vesi voi valua käytäviin, jos kaivo täyttyy sillan korkeudelle asti.');}
     else if(wellAt(r,c-1)||wellAt(r,c+1))toast('💦 Tämä käytävä on kaivon vieressä – kaivon vesi pääsee nyt valumaan sisään! Jos kaivat käytävän myös kaivon toiselle puolelle, kaivon yli syntyy silta. 🧱 Korjaa-työkalulla saat käytävän umpeen.');crumbleQ.push([r,c,.07]);shakeT=.3;for(let i=0;i<8;i++)parts.push({x:c+.5,y:SKY+r+.5,vx:(rnd()-.5)*3,vy:-rnd()*2.5,t:.6,col:'#8b5d3b'});return;}
   if(tool==='tikkaat'){
     const lo=hasFloor(r,c),up=hasFloor(r-1,c);let fr=-1;
@@ -2203,12 +2269,12 @@ function tap(px,py){
 }
 const ptrs=new Map();let drag=null,pinch=null;
 function digFind(r,c,win){
-  if(rnd()>.13)return;
+  if(rnd()>(r>=DEEP_R?.22:r>=CLAY_R?.17:.13))return;
   sfx('sparkle');
   const x=c+.5,y=SKY+r+.35,k=rnd(),kit=kitchens().find(q=>!broken(q)&&q.food<=fcap(q)-2);
   for(let i=0;i<12;i++)parts.push({x,y:y+.15,vx:(rnd()-.5)*3,vy:-rnd()*3,t:.9,col:['#ffe066','#fff','#9be7ff'][i%3]});
   if(k<.65||!(kit||wellCols().length)){ // aarre jää käytävään, madot kantavat sen aarrekammioon
-    const kk=r>=6&&rnd()<.4?'kide':(q=>q<.42?'kolikko':q<.77?'simpukka':'ruukku')(rnd()),T0=TREAS[kk];
+    const q0=rnd(),kk=r>=DEEP_R?(q0<.35?'kide':q0<.65?'fossiili':q0<.85?'ruukku':'kolikko'):r>=CLAY_R?(q0<.2?'kide':q0<.5?'fossiili':q0<.75?'ruukku':'kolikko'):(q0<.42?'kolikko':q0<.77?'simpukka':'ruukku'),T0=TREAS[kk];
     treasures().push({id:(G.nextId++),r,c,k:kk,claim:0});G.xp+=5;floats.push({x,y,txt:T0.ic+' '+T0.n+'!',t:2.2,col:'#b8860b'});
     if(!countRooms('aarre'))toastOnce('aarre','<span class="t">✨ Löytyi aarre: '+T0.ic+' '+T0.n.toLowerCase()+'!</span><br>Rakenna 💰 Aarrekammio, niin madot kantavat aarteet sinne talteen. Aarteilla voi rakentaa hienoja juttuja.');}
   else if(k<.83&&kit){kit.food+=2;floats.push({x,y,txt:'🌰 Tammenterho! +2 🍲',t:2.2,col:'#8a5a2b'});}
@@ -2264,6 +2330,56 @@ function wormInfo(){
   for(const k in NEEDS){const v=w.needs[k];h+=`<div class="bar">${NEEDS[k].ic} ${NEEDS[k].n}<i><s style="width:${v}%;background:${v<30?'#e74c3c':v<55?'#f1c40f':'#2f9b6e'}"></s></i></div>`;}
   setInfo(h+'</div>');return true;
 }
+// ===== Tehtävät =====
+const roomsN=()=>G.rooms.filter(r=>r.type!=='ulos').length,maxWell=()=>Math.max(0,...wellCols().map(c=>wellDepth(c))),st=k=>G.stats[k]||0;
+const QUESTS=[
+  {id:'huone3',t:'🏠 Rakenna kolme huonetta',cur:roomsN,goal:3,a:2,m:10},
+  {id:'kaivo3',t:'⟦K⟧ Kaiva kaivosta kolmen ruudun syvä',cur:maxWell,goal:3,a:2},
+  {id:'mato6',t:'🪱 Kasvata talo kuuden madon kodiksi',cur:()=>G.worms.length,goal:6,a:2,m:20},
+  {id:'aarre1',t:'💰 Kanna ensimmäinen aarre aarrekammioon',cur:()=>st('aTot')>0?1:0,goal:1,a:1,m:20},
+  {id:'savi',t:'🧱 Kaiva savikerrokseen asti (5. kerros)',cur:()=>st('deep')>=CLAY_R?1:0,goal:1,a:3},
+  {id:'myyra',t:'🦡 Aja myyrä pois napauttamalla',cur:()=>st('moleOff'),goal:1,a:2},
+  {id:'pelatin',t:'🧑‍🌾 Rakenna linnunpelätin',cur:()=>crows().length,goal:1,a:2,lock:'pelatin'},
+  {id:'mato10',t:'🪱 Talossa asuu kymmenen matoa',cur:()=>G.worms.length,goal:10,a:3,m:30},
+  {id:'kide',t:'💎 Löydä kristalliluola savikerroksesta – etsi kimallusta!',cur:()=>st('caveKide'),goal:1,a:3},
+  {id:'koriste',t:'🖼️ Koristele kaksi huonetta taululla tai kruunulla',cur:()=>G.rooms.filter(r=>r.deco&&(r.deco.taulu||r.deco.kruunu)).length,goal:2,a:2},
+  {id:'talvi',t:'❄️ Selviä talvesta niin, ettei yksikään mato kuole',cur:()=>st('winters'),goal:1,a:5},
+  {id:'iso',t:'🏰 Rakenna iso sali (suurkeittiö, makuusali tai suurvarasto)',cur:()=>G.rooms.filter(r=>['suurkeittio','makuusali','suurvarasto'].includes(r.type)).length,goal:1,a:3,lock:'suurkeittio'},
+  {id:'syva',t:'🪨 Kaiva syvämaahan asti (10. kerros)',cur:()=>st('deep')>=DEEP_R?1:0,goal:1,a:4},
+  {id:'aarre20',t:'💰 Kerää yhteensä 20 aarretta',cur:()=>st('aTot'),goal:20,a:4},
+  {id:'mato15',t:'🪱 Talossa asuu viisitoista matoa',cur:()=>G.worms.length,goal:15,a:5},
+  {id:'kide2',t:'💎 Löydä molemmat kristalliluolat',cur:()=>st('caveKide'),goal:2,a:4},
+  {id:'rauniot',t:'🏛️ Löydä muinaisen matokaupungin rauniot aivan pohjalta',cur:()=>st('ruins')?1:0,goal:1,a:6},
+  {id:'suihku',t:'⛲ Rakenna suihkulähde',cur:()=>fountains().length,goal:1,a:4},
+  {id:'mato20',t:'🪱 Talossa asuu kaksikymmentä matoa',cur:()=>G.worms.length,goal:20,a:8},
+  {id:'aarre60',t:'💰 Kerää yhteensä 60 aarretta',cur:()=>st('aTot'),goal:60,a:8}];
+const GENQ=[['leafTot','🍃 Hae',' lehteä',40],['cookTot','🍲 Kokkaa',' ateriaa',25],['born','🍼 Kasvata',' vauvaa',3],['aTot','💰 Kerää',' aarretta',15]];
+const genCur=k=>k==='born'?(G.born||0):st(k);
+function qDef(id){const q=QUESTS.find(x=>x.id===id);if(q)return q;const g=(G.q.gen||[]).find(x=>x.id===id);if(!g)return null;const [k,a,b]=GENQ[g.kind];
+  return {id,t:`${a} vielä ${g.goal}${b}`,cur:()=>Math.max(0,genCur(k)-g.base),goal:g.goal,a:3+Math.min(5,Math.floor(g.n/4))};}
+function activeQuests(){const Q=G.q;const out=QUESTS.filter(q=>!Q.done.includes(q.id)).slice(0,3).map(q=>q.id);
+  while(out.length<3){let g=(Q.gen||[]).find(x=>!Q.done.includes(x.id)&&!out.includes(x.id));
+    if(!g){const n=Q.n=(Q.n||0)+1,kind=(n-1)%GENQ.length,[k,, ,base]=GENQ[kind];g={id:'g'+n,kind,n,base:genCur(k),goal:Math.round(base*(1+Math.floor((n-1)/GENQ.length)*.5))};Q.gen.push(g);}
+    out.push(g.id);}
+  return out;}
+function questTick(){
+  if(!G.q)G.q={done:[],gen:[],n:0};const Q=G.q,si=seasonI();
+  if(Q.lastS!==si){if(Q.lastS===3&&si===0&&Q.wSeen&&!(Q.wDeaths>0))G.stats.winters=st('winters')+1;if(si===3){Q.wDeaths=0;Q.wSeen=true;}Q.lastS=si;}
+  for(const id of activeQuests()){const q=qDef(id);if(!q||(q.lock&&!unlocked(q.lock)))continue;
+    if(q.cur()>=q.goal){Q.done.push(id);Q.fresh=true;G.aarteet=(G.aarteet||0)+(q.a||0);if(q.m)addMulta(q.m);
+      sfx('fanfare',1);showBanner('✅ Tehtävä tehty! 🎁 +'+q.a+' 💰'+(q.m?' +'+q.m+' 🟫':''),'good',5);
+      const nx=activeQuests().map(qDef).filter(Boolean).pop();
+      toast(`<span class="t">✅ ${wellIc(q.t)}</span><br>Palkinto: ${q.a} 💰${q.m?' ja '+q.m+' 🟫':''}. ${nx?'Uusi tehtävä: '+wellIc(nx.t):''}`);break;}}
+  const b=document.getElementById('bQuest');if(b)b.classList.toggle('new',!!Q.fresh);
+}
+function questCard(){
+  const card=document.getElementById('card');paused=true;G.q.fresh=false;
+  const rows=activeQuests().map(qDef).filter(Boolean).map(q=>{const lk=q.lock&&!unlocked(q.lock),c=Math.min(q.goal,q.cur()),pct=Math.round(c/q.goal*100);
+    return `<div class="qrow"><span class="qrew">🎁 ${q.a} 💰${q.m?' + '+q.m+' 🟫':''}</span>${q.t}${lk?` <small>(🔒 avautuu ${UNLOCK[q.lock]} madolla)</small>`:''}<div class="qbar"><s style="width:${pct}%"></s></div><small>${q.goal>1?c+' / '+q.goal:pct?'valmis!':'ei vielä'}</small></div>`;}).join('');
+  card.innerHTML=wellIc(`<h1>📜 Tehtävät</h1>Tee tehtäviä, niin saat palkinnoksi aarteita 💰. Kun tehtävä valmistuu, tilalle tulee uusi.${rows}<small>Tehtyjä tehtäviä: ${G.q.done.length}</small><br><button class="big" id="bGo">Jatka</button>`);
+  document.getElementById('overlay').style.display='flex';
+  document.getElementById('bGo').onclick=()=>{document.getElementById('overlay').style.display='none';paused=false;};
+}
 function updateHUD(){
   const $=id=>document.getElementById(id);
   $('sMulta').textContent=Math.floor(G.multa)+'/'+multaCap();$('stMulta').classList.toggle('low',G.multa>=multaCap());{const ks=kitchens(),ps=G.rooms.filter(r=>isStore(r.type));$('sLehdet').textContent=G.rooms.reduce((a,k)=>a+(k.leaves||0),0)+'/'+(ks.reduce((a,k)=>a+kcap(k),0)+ps.reduce((a,k)=>a+pcap(k),0));$('sRuoka').textContent=ks.reduce((a,k)=>a+k.food,0)+'/'+ks.reduce((a,k)=>a+fcap(k),0);}$('sAika').textContent=isNight()?'🌙':dayT()>DAYLIGHT-15?'🌇':dayT()<10?'🌅':'☀️';{const se=SEASONS[seasonI()],pc=(DAYLIGHT/DAY*100).toFixed(1);$('sPaiva').textContent=se.ic+' '+se.name+' '+(Math.floor(seasonT()/DAY)+1)+'/'+SEASON_DAYS;$('sPaiva').parentNode.title='Päivä '+(Math.floor(G.time/DAY)+1)+', vuosi '+(Math.floor(G.time/SLEN/4)+1);{const dn=Math.floor(G.time/DAY)+1,yr=Math.floor(G.time/SLEN/4)+1;$('sDay').textContent='Päivä '+dn;{const sh=(G.aarteet||0)>0||countRooms('aarre')>0||treasures().length>0;$('stAarre').style.display=sh?'':'none';$('sAarre').textContent=G.aarteet||0;}$('stDay').title=`Peliä on pelattu ${dn} päivää`+(yr>1?` – menossa ${yr}. vuosi`:'');}$('sDayB').style.background=`linear-gradient(90deg,#ffcf3f 0 ${pc}%,#27336e ${pc}% 100%)`;}$('sDayM').style.left=(dayT()/DAY*100).toFixed(1)+'%';$('sVesi').textContent=Math.floor(G.vesi)+'/'+waterCap();
@@ -2272,7 +2388,7 @@ function updateHUD(){
   const avg=G.worms.reduce((s,w)=>s+avgNeeds(w),0)/Math.max(1,G.worms.length);
   $('sMood').textContent=(avg>75?'😄':avg>55?'🙂':avg>35?'😐':'😟')+Math.round(avg)+'%';
   {const nx=Object.values(UNLOCK).filter(v=>v>(G.maxWorms||0)).sort((a,b)=>a-b)[0];$('sGoal').textContent=nx?(G.maxWorms||0)+'/'+nx+' 🪱':'kaikki ✓';}
-  checkUnlocks();
+  checkUnlocks();caveTick();questTick();
   document.querySelectorAll('.tool').forEach(b=>{const t=TOOLS.find(x=>x.id===b.dataset.id);const lk=!unlocked(t.id);b.classList.toggle('poor',!lk&&!!t.cost&&G.multa<t.cost);if(b.classList.contains('locked')!==lk){b.classList.toggle('locked',lk);b.querySelector('.c').textContent=lk?'🔒 '+UNLOCK[t.id]+' 🪱':t.cost+' 🟫';}});
   if(selWorm)wormInfo();
 }
@@ -2301,7 +2417,7 @@ function load(){try{const s=localStorage.getItem(KEY)||migrateV5();if(!s)return 
       else{w.sphase='camp';w.campX=w.x=clamp(w.x,.6,COLS-.6);w.y=SKY-.08;w.timer=1;w.exitX=0;w.backX=0;w.path=[];w.intent=null;w.leaf=null;resetTrail(w);continue;}}
     if(w.state!=='sleep'&&w.state!=='faint'){w.state='idle';w.room=0;}
     w.path=[];w.intent=null;w.leaf=null;resetTrail(w);}
-  G.mess=G.mess||[];
+  G.mess=G.mess||[];G.stats=G.stats||{};genCaves();if(!G.q)G.q={done:[],gen:[],n:0};
   for(const r of G.rooms){r.use=0;if(isKit(r.type))r.cook=0;for(let cc=r.c;cc<r.c+RW(r);cc++)G.grid[r.r][cc].mole=false;}
   for(const w of G.worms)if(!w.shift)w.shift='day';assignShifts();if(G.ev&&G.ev.phase==='active'){G.ev=null;G.nextEvent=20;}return true;}catch(e){return false;}}
 
@@ -2363,6 +2479,8 @@ function help(first){
   <li>⟦K⟧ <b>Kaivo</b> on aukko nurmikatossa, josta sade sataa sisään. Syvennä sitä ⛏️ kaivamalla sen alta. Kaivon vesi on matojen vesivarasto: se vähenee käytössä ja hitaasti itsestään. Syvälle kaivettuun kaivoon tihkuu vähän <b>pohjavettä</b>, mutta sadevettäkin tarvitaan. Älä kaiva käytävää kaivon viereen – vesi valuu sisään!</li>
   <li>💧 Madot kuivuvat, varsinkin kuivalla kaudella ☀️. <b>Kylpyhuone</b> kostuttaa ne, mutta kuluttaa vesivarastoa.</li>
   <li>🐦 Rastas nokkii pinnalla lehtiä hakevia matoja. 🐾 Myyrä tulee nurmea pitkin, matojen sisäänkäynnistä tai kaivautuu esiin talon vierestä ja saalistaa lähintä matoa – rakenna <b>salainen huone</b> piiloksi! Napauta molempia ajaaksesi ne pois.</li>
+  <li>📜 Yläpalkin <b>tehtävät</b> kertovat, mitä seuraavaksi kannattaa tavoitella. Tehdystä tehtävästä saa palkinnoksi aarteita.</li>
+  <li>🧱 Syvemmällä maa muuttuu: <b>savikerros</b> (2 🟫/ruutu) ja <b>syvämaa</b> (3 🟫/ruutu). Syvältä löytyy enemmän aarteita – ja kimaltavasta savesta <b>kristalliluolia</b>. Aivan pohjalla odottavat muinaisen matokaupungin rauniot.</li>
   <li>🪣 Jos käytäviin valuu vettä, napauta vettä 👆 Katso-työkalulla: madot kauhovat sen ämpärillä pois ja kaatavat kaivoon, jos siellä on tilaa. Vesi myös imeytyy itsestään hiljalleen maahan ja lattialautojen läpi.</li>
   <li>✨ Kaivaessa maan alta löytyy <b>aarteita</b> 🪙🐚🏺💎 – syvältä jalokiviä. Rakenna 💰 <b>Aarrekammio</b>, niin madot kantavat aarteet sinne. Aarteilla rakennetaan hienoja juttuja: 🖼️ taulu ja ✨ kristallikruunu ilahduttavat huoneessa olevia matoja, ⛲ suihkulähde pinnalla kulkevia.</li>
   <li>🧑‍🌾 <b>Linnunpelätin</b> avautuu, kun talossa on asunut 5 matoa. Rastas ei laskeudu pelättimen lähelle, ja sen suojassa madot hakevat lehtiä rastaankin aikana. Rakenna useampi, niin suojattu alue kasvaa.</li>
@@ -2383,6 +2501,7 @@ function help(first){
   const nb=document.getElementById('bNew');if(nb)nb.onclick=()=>{nb.textContent='Varmasti? Napauta uudelleen';nb.onclick=startNewGame;};
 }
 document.getElementById('bHelp').onclick=()=>help(false);
+document.getElementById('bQuest').onclick=()=>{sfx('click');questCard();};
 document.getElementById('bSound').onclick=()=>{SND.on=!SND.on;try{localStorage.setItem('matotalo-sound',SND.on?'1':'0')}catch(e){}
   if(SND.on){audioInit();if(SND.ac)SND.ac.resume().then(()=>sfx('chime'));}else if(SND.rainGain&&SND.ac)SND.rainGain.gain.setTargetAtTime(0,SND.ac.currentTime,.1);soundBtn();};
 // selain sallii äänet vasta käyttäjän kosketuksen jälkeen
