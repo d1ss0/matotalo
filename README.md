@@ -37,6 +37,7 @@ aukeaa omasta kuvakkeestaan koko näytöllä.
 ## Sisältö tällä hetkellä
 
 - 31 x 16 ruudun puutarha ja metsä, josta putoaa lehtiä, vapaa kamera (veto, nipistys, 🔍, 🏠)
+- Kaivaminen napauttamalla tai sormella vetämällä: maa lohkeaa paloiksi ja kasautuu, ja multa, savi ja syvämaa käyttäytyvät eri tavoin
 - Vuorokausi ja valaistus, neljä vuodenaikaa (2 pelipäivää / vuodenaika)
 - Tapahtumat: sade, kuivuus, rastas, myyrä
 - Huoneet: keittiö, ruokakomero, makuuhuone, kylpyhuone, lastenhuone, lääkäri, olohuone, askarteluhuone, takkahuone, salainen huone
@@ -46,7 +47,6 @@ aukeaa omasta kuvakkeestaan koko näytöllä.
 - Tikkaat rakennetaan itse kerrosten väliin (Tikkaat-työkalu); vuoroja ei ole, madot nukkuvat yleensä yöllä
 - Sadevesi: sade täyttää pelaajan kaivamat kaivot, ja kaivoissa oleva fyysinen vesi on vesivarasto
 - Isot rakennukset avautuvat matomäärän mukaan: hissi (8), suurkeittiö ja makuusali (15), suurvarasto (20)
-- Kaivaminen napauttamalla tai sormella vetämällä: maa lohkeaa paloiksi ja kasautuu, ja multa, savi ja syvämaa käyttäytyvät eri tavoin
 - Ääniefektit WebAudiolla (ei äänitiedostoja), mykistys 🔊-napista
 
 ## Seuraavaksi
