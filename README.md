@@ -41,6 +41,7 @@ aukeaa omasta kuvakkeestaan koko näytöllä.
 - Tapahtumat: sade, kuivuus, rastas, myyrä
 - Huoneet: keittiö, ruokakomero, makuuhuone, kylpyhuone, lastenhuone, lääkäri, olohuone, askarteluhuone, takkahuone, salainen huone
 - Talvi: pakkasraja, suojasää ja ankarat talvet, lumikasat
+- Talvijuhla toisen talvipäivän iltana: pelaaja koristelee juhlahuoneen, tekee lumikasoista lumilyhtyjä ja kokkauttaa juhlaruokaa; juhlassa madot tanssivat ja taivasta napauttamalla saa ilotulituksen
 - Peli alkaa pinnalta: madot saapuvat, ja opastus neuvoo askel kerrallaan (portaat, käytävä, keittiö, makuuhuone, lehti, kaivo, kellari ja kylpyhuone)
 - Tikkaat rakennetaan itse kerrosten väliin (Tikkaat-työkalu); vuoroja ei ole, madot nukkuvat yleensä yöllä
 - Sadevesi: sade täyttää pelaajan kaivamat kaivot, ja kaivoissa oleva fyysinen vesi on vesivarasto
@@ -50,5 +51,4 @@ aukeaa omasta kuvakkeestaan koko näytöllä.
 ## Seuraavaksi
 
 - Yhdyskunnan kasvu ja virstanpylväät
-- Talvijuhla
 - Lisää petoja ja viimeistelyä
