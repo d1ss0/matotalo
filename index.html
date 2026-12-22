@@ -523,6 +523,7 @@ function tryNeed(w,nd,quiet){
     if(ok(here)){startUse(w,here);return true;}
     const p=route(w,(rr,cc)=>ok(roomAt(rr,cc)));
     if(p){const [gr,gc]=p.length?p[p.length-1]:wCell(w);go(w,p,'use',roomAt(gr,gc).id);return true;}}
+  if(nd==='ruoka'&&w.needs.ruoka<(kitchens().length?30:55)&&tryRaw(w))return true;
   if(!quiet&&w.needs[nd]<45){
     const noFood=nd==='ruoka'&&kitchens().length>0;
     think(w,(noFood?'🍲':NEEDS[nd].ic)+'?',3.5);if(nd!=='terveys'||w.needs[nd]<30)missingNeed(nd,noFood);}
@@ -552,8 +553,8 @@ function tryCook(w){
 // reitit pinnalle: hissi ja uloskäytävät
 function exits(){const o=SHAFT>=0?[{x:SHAFT+.5,lift:true}]:[];for(const rm of G.rooms)if(rm.type==='ulos'&&!broken(rm))o.push({x:rm.c+1,rm});return o;}
 function nearestExit(x){let b=null,bc=1e9;for(const e of exits()){const c=Math.abs(x-e.x)+(e.lift?1.5:0);if(c<bc){bc=c;b=e;}}return b;}
-function tryFetch(w,forced){
-  if(!G.rooms.some(k=>isK(k)||isP(k)))return false;
+function tryFetch(w,forced,raw){
+  if(!raw&&!G.rooms.some(k=>isK(k)||isP(k)))return false;
   if(seasonI()===3)return false;
   const rb=birdThreat();if(rb&&!crows().length)return false;
   const safeLeaf=l=>!rb||exits().some(e=>coveredSeg(e.x,l.x));
@@ -567,7 +568,17 @@ function tryFetch(w,forced){
     const cost=p.reduce((a,[rr,cc])=>a+(cc===SHAFT&&G.grid[rr][cc].t==='shaft'?.5:1),0)+Math.abs(leaf.x-e.x)+(e.lift?2:0);
     if(!best||cost<best.cost)best={p,cost};}
   if(!best)return false;
-  leaf.claim=w.id;w.leaf=leaf;think(w,'🍃',2);go(w,best.p,'fetch');return true;
+  leaf.claim=w.id;w.leaf=leaf;w.eatRaw=!!raw;think(w,raw?'😋':'🍃',2);go(w,best.p,'fetch');return true;
+}
+// nälkäinen mato syö lehden raakana, jos valmista ruokaa ei ole: ravitsee vähemmän ja antaa vähemmän multaa kuin kokattu
+const RAW_FOOD=40,RAW_MULTA=2;
+function eatRaw(w){w.needs.ruoka=Math.min(100,w.needs.ruoka+RAW_FOOD);w.starveT=0;gainMulta(RAW_MULTA,w.x,w.y-.5);think(w,'😋',1.5);sfx('pop',.15);
+  toastOnce('raw','<span class="t">🍃 Mato söi lehden raakana</span><br>Raaka lehti ravitsee vähemmän ja tuottaa vain vähän multaa. Kokattuna samasta lehdestä saa enemmän ruokaa ja 5 🟫 multaa – '+(kitchens().length?'pidä kokki töissä keittiössä.':'rakenna 🍲 Keittiö heti, kun multaa on 10 🟫.'));}
+function tryRaw(w){
+  const ok=ro=>ro&&!broken(ro)&&(isKit(ro.type)||isStore(ro.type))&&ro.leaves>0;
+  const here=roomAt(...wCell(w));if(ok(here)){here.leaves--;eatRaw(w);w.timer=1.2;return true;}
+  const p=route(w,(rr,cc)=>ok(roomAt(rr,cc)));if(p){go(w,p,'rawEat');think(w,'😋',2);return true;}
+  return tryFetch(w,null,true);
 }
 // Pelaajan pyynnöt: vapaa mato lähtee heti, muuten seuraava vapautuva hoitaa asian ensimmäiseksi.
 function freeWorms(){return G.worms.filter(w=>!w.baby&&!w.dead&&!sleepTime(w)&&(w.state==='idle'||(w.state==='walk'&&!w.intent)));}
@@ -625,6 +636,7 @@ function arrive(w){
     if(t&&!w.carryT){G.treasures=treasures().filter(q=>q!==t);w.carryT=t.k;w.tgt=0;sfx('sparkle',.5);floats.push({x:w.x,y:w.y-.45,txt:TREAS[t.k].ic+'!',t:1.2,col:'#b8860b'});}w.timer=0;}
   else if(it==='stash'){if(rm&&rm.type==='aarre'&&w.carryT){const v=TREAS[w.carryT].v;G.aarteet=(G.aarteet||0)+v;G.stats.aTot=(G.stats.aTot||0)+v;w.carryT=null;sfx('chime',.6);floats.push({x:w.x,y:w.y-.45,txt:'+'+v+' 💰',t:1.5,col:'#b8860b'});
       if(!G.stats.aarre1){G.stats.aarre1=true;toast('<span class="t">💰 Ensimmäinen aarre talletettu!</span><br>Aarteilla voit rakentaa hienoja juttuja: 🖼️ taulun (2 💰), ✨ kristallikruunun (5 💰) tai ⛲ suihkulähteen (8 💰). Löydät ne työkalujen "Aarteet"-ryhmästä.');}}w.timer=0;}
+  else if(it==='rawEat'){if(rm&&(isKit(rm.type)||isStore(rm.type))&&rm.leaves>0){rm.leaves--;eatRaw(w);}w.timer=1.2;}
   else if(it==='restock'){if(rm&&isStore(rm.type)&&rm.leaves>0&&!w.carry){const n=Math.min(3,rm.leaves);rm.leaves-=n;w.carry=true;w.carryN=n;w.fromStore=true;floats.push({x:w.x,y:w.y-.4,txt:'-'+n+' 🍃',t:1.2,col:'#6b5a4a'});}w.timer=0;}
   w.goalRoom=0;
 }
@@ -788,7 +800,7 @@ function updateWorm(w,dt){
         moveToward(w,w.campX,sy,sp*.45);}
       else if(w.sphase==='up'){if(climb(sy,sp*1.3)){w.sphase=(w.leaf&&!w.leaf.dead&&!w.carry&&!inDanger(w))?'go':'back';if(w.sphase==='go')sfx('pop',.3);}}
       else if(w.sphase==='go'){const l=w.leaf;if(!l||l.dead||inDanger(w)||(birdThreat()&&!coveredSeg(w.x,l.x))){w.sphase='back';break;}
-        if(moveToward(w,l.x,sy,sp)){l.dead=true;sfx('pop',.15);w.carry=true;w.carryN=l.n||1;w.fromStore=false;w.leaf=null;think(w,'😊',1.2);w.sphase='back';}}
+        if(moveToward(w,l.x,sy,sp)){l.dead=true;sfx('pop',.15);w.leaf=null;w.sphase='back';if(w.eatRaw){w.eatRaw=false;eatRaw(w);}else{w.carry=true;w.carryN=l.n||1;w.fromStore=false;think(w,'😊',1.2);}}}
       else if(w.sphase==='back'){if(!w.backX){const e=nearestExit(w.x);if(!e){w.sphase='camp';w.campX=w.x;w.timer=1;if(w.leaf&&!w.carry){w.leaf.claim=0;w.leaf=null;}break;}w.backX=e.x;}
         if(moveToward(w,w.backX,sy,sp*(inDanger(w)?1.6:1))){w.exitX=w.backX;w.backX=0;
         if(Math.abs(w.exitX-SHAFT-.5)>.01&&exits().some(e=>!e.lift&&Math.abs(e.x-w.exitX)<.01)){w.sphase='down';break;}
@@ -2200,6 +2212,7 @@ function tap(px,py){
     if(r>=CLAY_R&&!(G.stats.deep>=CLAY_R))toast(r>=DEEP_R?'<span class="t">🪨 Syvämaa!</span><br>Täällä maa on kovaa ja tummaa: kaivaminen maksaa 3 🟫 ruudulta, mutta aarteita löytyy useammin.':'<span class="t">🧱 Savikerros!</span><br>Savi on raskasta kaivaa: 2 🟫 ruudulta. Savesta löytyy fossiileja ja jalokiviä – ja jostain kuulemma kristalliluolia…');
     else if(r>=DEEP_R&&!(G.stats.deep>=DEEP_R))toast('<span class="t">🪨 Syvämaa!</span><br>Kaivaminen maksaa 3 🟫 ruudulta, mutta aarteita löytyy useammin. Sanotaan, että aivan pohjalla on muinaisen matokaupungin rauniot…');
     G.stats.deep=Math.max(G.stats.deep||0,r);
+    if(!kitchens().length&&G.multa>=ROOMS.keittio.cost&&G.multa-dc<ROOMS.keittio.cost)toast('<span class="t">💡 Muista keittiö!</span><br>Multa riittää nyt juuri 🍲 keittiöön (10 🟫). Kokkaamalla madot tekevät lisää multaa. Ilman keittiötä madot joutuvat syömään lehdet raakana, ja multaa kertyy hitaasti.');
     G.multa-=dc;sfx('dig');digFind(r,c,win);cell.t='tun';cell.mole=false;dirty=true;if(hasFloor(r,c)||hasFloor(r-1,c))toastOnce('ladhint','Kerrosten välissä on lattia. Rakenna siihen 🪜 Tikkaat, niin madot pääsevät kulkemaan kerroksesta toiseen.');if(bridgeAt(r,c-1)||bridgeAt(r,c+1)){sfx('build');const bc=bridgeAt(r,c-1)?c-1:c+1;floats.push({x:bc+.5,y:SKY+r+.6,txt:'Silta!',t:1.5,col:'#2a2320'});toast('<span class="t">🌉 Silta kaivon yli!</span><br>Kaivon kummallakin puolella on nyt käytävä, joten madot pääsevät kulkemaan sillan yli. Muista, että kaivon vesi voi valua käytäviin, jos kaivo täyttyy sillan korkeudelle asti.');}
     else if(wellAt(r,c-1)||wellAt(r,c+1))toast('💦 Tämä käytävä on kaivon vieressä – kaivon vesi pääsee nyt valumaan sisään! Jos kaivat käytävän myös kaivon toiselle puolelle, kaivon yli syntyy silta. 🧱 Korjaa-työkalulla saat käytävän umpeen.');crumbleQ.push([r,c,.07]);shakeT=.3;for(let i=0;i<8;i++)parts.push({x:c+.5,y:SKY+r+.5,vx:(rnd()-.5)*3,vy:-rnd()*2.5,t:.6,col:'#8b5d3b'});return;}
   if(tool==='tikkaat'){
