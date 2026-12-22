@@ -34,6 +34,25 @@ services:
 Tabletilla: avaa osoite selaimessa ja valitse "Lisää Koti-valikkoon", niin peli
 aukeaa omasta kuvakkeestaan koko näytöllä.
 
+## Testi
+
+Selaintesti pelaa opastuksen läpi ja tarkistaa, että talo säilyy sivun uudelleenlatauksessa.
+Tarvitset Node.js:n (versio 20 tai uudempi). Peli itse ei tarvitse testin paketteja.
+
+Ensimmäisellä kerralla:
+
+```
+cd testit
+npm install
+npx playwright install chromium
+```
+
+Testin ajo `testit`-kansiossa (kestää noin 15 sekuntia):
+
+```
+npm test
+```
+
 ## Sisältö tällä hetkellä
 
 - 31 x 16 ruudun puutarha ja metsä, josta putoaa lehtiä, vapaa kamera (veto, nipistys, 🔍, 🏠)
