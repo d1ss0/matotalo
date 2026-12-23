@@ -1,0 +1,12 @@
+{
+  "name": "matotalo-testit",
+  "private": true,
+  "description": "Matotalon selaintesti. Peli itse ei tarvitse näitä paketteja.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
