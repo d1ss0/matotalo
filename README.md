@@ -37,6 +37,7 @@ aukeaa omasta kuvakkeestaan koko näytöllä.
 ## Sisältö tällä hetkellä
 
 - 31 x 16 ruudun puutarha ja metsä, josta putoaa lehtiä, vapaa kamera (veto, nipistys, 🔍, 🏠)
+- Kaivaminen napauttamalla tai pitkällä painalluksella ja vedolla: maa lohkeaa paloiksi ja kasautuu, ja multa, savi ja syvämaa käyttäytyvät eri tavoin
 - Vuorokausi ja valaistus, neljä vuodenaikaa (2 pelipäivää / vuodenaika)
 - Tapahtumat: sade, kuivuus, rastas, myyrä
 - Huoneet: keittiö, ruokakomero, makuuhuone, kylpyhuone, lastenhuone, lääkäri, olohuone, askarteluhuone, takkahuone, salainen huone

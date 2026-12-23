@@ -204,7 +204,10 @@ let noiseBuf=null;function nbuf(){if(!noiseBuf){const a=SND.ac,n=a.sampleRate*2;
 function noise(d,o={}){const a=SND.ac,t=a.currentTime+(o.at||0),src=a.createBufferSource();src.buffer=nbuf();const f=a.createBiquadFilter();f.type=o.type||'lowpass';const fr=o.freq||800;f.frequency.setValueAtTime(fr,t);if(o.slide)f.frequency.exponentialRampToValueAtTime(fr*o.slide,t+d);f.Q.value=o.q||1;
   const g=a.createGain();g.gain.setValueAtTime(o.vol||.2,t);g.gain.exponentialRampToValueAtTime(.001,t+d);src.connect(f);f.connect(g);g.connect(SND.master);src.start(t,Math.random());src.stop(t+d+.02);}
 const SFX={
-  dig:()=>{noise(.2,{vol:.45,freq:520,slide:.35});tone(95,.16,{type:'triangle',vol:.22,slide:.6});},
+  dig:()=>{const k=.85+rnd()*.3;noise(.2,{vol:.45,freq:520*k,slide:.35});tone(95*k,.16,{type:'triangle',vol:.22,slide:.6});},
+  digSavi:()=>{const k=.85+rnd()*.3;noise(.24,{vol:.5,freq:300*k,slide:.45,q:4});tone(120*k,.2,{vol:.2,slide:.45});},
+  digSyva:()=>{const k=.85+rnd()*.3;noise(.07,{vol:.35,freq:2600*k,type:'bandpass',q:2});tone(1250*k,.07,{type:'triangle',vol:.09,slide:.7});noise(.28,{vol:.4,freq:240,slide:.5,at:.03});},
+  muru:()=>noise(.07,{vol:.07+rnd()*.05,freq:350+rnd()*500}),
   build:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.26,{type:'triangle',vol:.14,at:i*.07}));noise(.18,{vol:.12,freq:1400});},
   thud:()=>{tone(130,.22,{vol:.3,slide:.5});noise(.12,{vol:.18,freq:420});},
   pop:()=>tone(620,.12,{vol:.14,slide:1.7}),
@@ -371,7 +374,7 @@ function reapWorms(dt){
   if(!G.worms.length&&!G.over){G.emptyT=(G.emptyT||0)+dt;if(G.emptyT>3.5){G.over=true;save();gameOver();}}
   else G.emptyT=0;
 }
-function startNewGame(){newGame();leaves=[];bird=null;mole=null;rain=[];ghosts=[];rockets=[];dirty=true;camInit=false;viewW=0;resize();hideBanner();document.getElementById('overlay').style.display='none';paused=false;save();}
+function startNewGame(){newGame();leaves=[];bird=null;mole=null;rain=[];ghosts=[];rockets=[];clods=[];crumbs=[];puffs=[];dirty=true;camInit=false;viewW=0;resize();hideBanner();document.getElementById('overlay').style.display='none';paused=false;save();}
 function gameOver(){
   paused=true;hideBanner();sfx('sad');
   const days=Math.floor(G.time/DAY)+1,yr=Math.floor(G.time/SLEN/4)+1,se=SEASONS[seasonI()];
@@ -851,8 +854,27 @@ function updateWorm(w,dt){
         if(!w.path.length)arrive(w);}
       break;}
   }
+  updateGait(w,dt);
   const h=w.trail[0];if(Math.hypot(w.x-h.x,w.y-h.y)>.025){w.trail.unshift({x:w.x,y:w.y});if(w.trail.length>45)w.trail.pop();}
 }
+// Madon liike piirtoa varten: kääntyminen, alaspäin ryömiminen ja venyminen pehmenevät ajan mukaan. Ei tallenneta.
+const gaits=new WeakMap();
+function gaitOf(w){let g=gaits.get(w);if(!g)gaits.set(w,g={x:w.x,y:w.y,face:w.dir||1,down:0,move:0,on:false});return g;}
+function updateGait(w,dt){
+  const g=gaitOf(w),dx=w.x-g.x,dy=w.y-g.y,d=Math.hypot(dx,dy),jump=d>.6,on=!jump&&d>dt*.12,k=1-Math.exp(-dt*11);g.x=w.x;g.y=w.y;
+  g.face+=((w.dir||1)-g.face)*k;g.move+=((on?1:0)-g.move)*k*.6;g.down+=((on?clamp(dy/d,0,1):0)-g.down)*k;
+  if(on!==g.on){g.on=on;w.sqv+=on?-1.5:1.5;} // lähtiessä venytään, pysähtyessä painutaan kasaan
+}
+function tailPts(w,ds){ // pisteet madon kulkemalla reitillä annettujen matkojen päässä (kasvava järjestys)
+  const out=[];let px=w.x,py=w.y,acc=0,i=0;
+  for(const q of w.trail){const l=Math.hypot(q.x-px,q.y-py);if(l>.6)break; // hissimatka katkaisee reitin
+    while(i<ds.length&&l>0&&acc+l>=ds[i]){const t=(ds[i]-acc)/l;out.push([px+(q.x-px)*t-w.x,py+(q.y-py)*t-w.y]);i++;}
+    if(i>=ds.length)break;acc+=l;px=q.x;py=q.y;}
+  while(out.length<ds.length)out.push(null);return out;
+}
+function smoothPts(P,n){const o=[];for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],d=P[Math.min(P.length-1,i+2)];
+  for(let k=0;k<n;k++){const t=k/n,f=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t);o.push([f(0),f(1)]);}}
+  o.push(P[P.length-1]);return o;}
 function moveToward(w,tx,ty,step){
   const dx=tx-w.x,dy=ty-w.y,d=Math.hypot(dx,dy);
   if(d<=step||d<.01){w.x=tx;w.y=ty;return true;}
@@ -1207,7 +1229,8 @@ function ladderAt(r,c){return hasFloor(r,c)&&!!G.grid[r][c].lad;} // tikkaat ruu
 function autoLadder(r,c){if(!hasFloor(r,c))return false;let a=c,b=c;while(hasFloor(r,a-1))a--;while(hasFloor(r,b+1))b++;return c===Math.floor((a+b)/2);} // vanhojen tallennusten automaattitikkaat
 function reachSet(){const sn=new Set(),seed=(r0,c0)=>{sn.add(r0*COLS+c0);bfs(r0,c0,(rr,cc)=>{sn.add(rr*COLS+cc);return false;});};if(SHAFT>=0)for(let r=0;r<ROWS;r++)seed(r,SHAFT);for(const rm of G.rooms)if(rm.type==='ulos')seed(rm.r,rm.c);return sn;}
 function syncTerrain(){
-  const rad=.32*FD;
+  const rad=.32*FD,ground=m=>m===F_SOIL||m===F_ROCK;let x0=FW,y0=FH,x1=-1,y1=-1;
+  const mark=k=>{const x=k%FW,y=(k/FW)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;};
   for(let fy=SKY*FD;fy<FH;fy++){const r=Math.floor(fy/FD)-SKY;
     for(let fx=0;fx<FW;fx++){const c=Math.floor(fx/FD),k=fy*FW+fx,cur=fmat[k];
       let solid=blockSolidAt(r,c);const rock=solid&&G.grid[r][c].t==='rock';
@@ -1218,9 +1241,11 @@ function syncTerrain(){
       const lyy=fy-(r+SKY)*FD,lxx=fx-c*FD,wood=!solid&&lyy===FD-1&&hasFloor(r,c)&&(!ladderAt(r,c)||lxx<FD/2-1||lxx>FD/2);
       if(solid){if(rock)fmat[k]=F_ROCK;else if(cur!==F_SOIL)fmat[k]=F_SOIL;}
       else if(wood)fmat[k]=F_WOOD;
-      else if(cur===F_SOIL||cur===F_ROCK||cur===F_WOOD)fmat[k]=F_EMPTY;}}
+      else if(cur===F_SOIL||cur===F_ROCK||cur===F_WOOD)fmat[k]=F_EMPTY;
+      if(ground(cur)!==ground(fmat[k]))mark(k);}}
   // uloskäytävien aukot nurmikaton läpi
-  for(const rm of G.rooms)if(rm.type==='ulos'){const cx=(rm.c+1)*FD;for(let fy=SKY*FD;fy<(SKY+1)*FD;fy++)for(let fx=cx-3;fx<cx+3;fx++){const k=fy*FW+fx;if(fmat[k]===F_SOIL)fmat[k]=F_EMPTY;}}
+  for(const rm of G.rooms)if(rm.type==='ulos'){const cx=(rm.c+1)*FD;for(let fy=SKY*FD;fy<(SKY+1)*FD;fy++)for(let fx=cx-3;fx<cx+3;fx++){const k=fy*FW+fx;if(fmat[k]===F_SOIL){fmat[k]=F_EMPTY;mark(k);}}}
+  if(x1>=0)maskBox=maskBox?[Math.min(maskBox[0],x0),Math.min(maskBox[1],y0),Math.max(maskBox[2],x1),Math.max(maskBox[3],y1)]:[x0,y0,x1,y1];
   for(const [r,c,pr] of crumbleQ){for(let fy=(r+SKY)*FD;fy<(r+SKY+1)*FD;fy++)for(let fx=c*FD;fx<(c+1)*FD;fx++){const k=fy*FW+fx;if(fmat[k]===F_EMPTY&&Math.random()<pr)fmat[k]=F_DIRT;}}
   crumbleQ=[];fineDirty=false;maskDirty=true;
 }
@@ -1258,6 +1283,7 @@ function addWellWater(v){const ws=wellCols().map(c=>[c,wellDepth(c)]);let put=0;
   syncWater();return put>0;}
 // kaivojen vesimäärä ja tilavuus kerroksina
 function wellLevel(){let n=0,cap=0;for(const c of wellCols()){const d=wellDepth(c);cap+=d;for(let y=SKY*FD;y<(SKY+d)*FD;y++)for(let x=c*FD;x<(c+1)*FD;x++)if(fmat[y*FW+x]===F_WATER)n++;}return{n:n/(FD*FD),cap};}
+const CA_HZ=60;let caAcc=0; // veden ja irtomullan askelia sekunnissa: sama vauhti näytön virkistystaajuudesta riippumatta
 function stepCA(){
   fframe++;const lr=fframe&1;nDirt=0;nWater=0;
   const dry=G.ev&&G.ev.phase==='active'&&G.ev.type==='kuivuus';const absorb=dry?.004:.0013;
@@ -1294,6 +1320,7 @@ const cv=document.getElementById('cv');let ctx=cv.getContext('2d');
 let S=40,S0=40,zoom=1,DPR=1,layer=null,dirty=true,T=0,camX=0,camY=0,viewW=0,viewH=0,camInit=false;
 let LS=40,texC=null,backC=null,maskSmall=null,maskMid=null,maskBig=null,edgeC=null,rimC=null,shC=null,groundC=null,maskDirty=true,texSig='',texLS=0;
 const minS=()=>Math.max(viewW/COLS,viewH/H);
+let maskBox=null,backSig=''; // maskBox: hienojakoisen ruudukon alue [x0,y0,x1,y1], jonka maa on muuttunut edellisen piirron jälkeen
 const texScale=()=>Math.round(Math.min(S0*DPR,72));
 function resize(){
   const st=document.getElementById('stage');const w=st.clientWidth,h=st.clientHeight;if(!w||!h)return;
@@ -1341,9 +1368,11 @@ function makeTex(){
     const gg=t.createLinearGradient(0,cy-.4,0,cy+.4);gg.addColorStop(0,'#cfccc3');gg.addColorStop(1,'#8d8a82');t.fillStyle=gg;t.fill();t.strokeStyle='#3a2a1e';t.lineWidth=.05;t.stroke();
     t.strokeStyle='rgba(255,255,255,.75)';t.lineWidth=.04;t.beginPath();t.ellipse(cx-.08,cy-.1,.24,.2,0,Math.PI*1.1,Math.PI*1.6);t.stroke();
     t.strokeStyle='rgba(60,50,40,.5)';t.lineWidth=.02;t.beginPath();t.moveTo(cx+.02,cy+.02);t.lineTo(cx+.15,cy+.2);t.lineTo(cx+.24,cy+.15);t.stroke();}
-  maskSmall=mkC(FW,FH);maskMid=mkC(FW*4,FH*4);maskBig=mkC(Wp,Hp);edgeC=mkC(Wp,Hp);rimC=mkC(Wp,Hp);shC=mkC(Wp,Hp);groundC=mkC(Wp,Hp);backC=mkC(Wp,Hp);
+  maskSmall=mkC(FW,FH);maskMid=mkC(FW*4,FH*4);maskBig=mkC(Wp,Hp);edgeC=mkC(Wp,Hp);rimC=mkC(Wp,Hp);shC=mkC(Wp,Hp);groundC=mkC(Wp,Hp);backC=mkC(Wp,Hp);maskBox=[0,0,FW-1,FH-1];backSig=null;
 }
 function buildBack(){
+  let sig='';for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(G.grid[r][c].mole&&G.grid[r][c].t==='tun')sig+=r+','+c+';';
+  if(sig===backSig)return;backSig=sig;
   const b=backC.getContext('2d');b.setTransform(1,0,0,1,0,0);b.clearRect(0,0,backC.width,backC.height);b.setTransform(LS,0,0,LS,0,0);const R=mulberry(99);
   b.fillStyle='#5b321a';b.fillRect(0,SKY,COLS,ROWS);
   for(let i=0;i<500*WK;i++){const x=R()*COLS,y=SKY+R()*ROWS,r=.12+R()*.35;b.fillStyle=R()<.6?'rgba(60,30,12,.35)':'rgba(130,78,40,.25)';b.beginPath();b.ellipse(x,y,r,r*.6,R()*3,0,7);b.fill();}
@@ -1353,23 +1382,23 @@ function buildBack(){
     b.fillStyle='rgba(40,20,8,.35)';b.fillRect(c,SKY+r,1,1);
     for(let i=0;i<16;i++){b.fillStyle=['#7a4a26','#8b5a32','#5a341a'][i%3];b.beginPath();b.ellipse(c+.1+mr()*.8,SKY+r+.1+mr()*.8,.03+mr()*.05,.025+mr()*.035,mr()*3,0,7);b.fill();}}
 }
-function rebuildMask(){
+function rebuildMask(){ // piirtää uudelleen vain muuttuneen kohdan: koko puutarhan piirto joka kaivulla nykisi
+  maskDirty=false;buildBack();if(!maskBox)return;
+  const M=3,fx=Math.max(0,maskBox[0]-M),fy=Math.max(0,maskBox[1]-M),fw=Math.min(FW,maskBox[2]+1+M)-fx,fh=Math.min(FH,maskBox[3]+1+M)-fy;maskBox=null;
   const mx=maskSmall.getContext('2d'),id=mx.createImageData(FW,FH);
   for(let k=0;k<FW*FH;k++){const m=fmat[k];if(m===F_SOIL||m===F_ROCK)id.data[k*4+3]=255;}
   mx.putImageData(id,0,0);
-  const mm=maskMid.getContext('2d',{willReadFrequently:true});mm.clearRect(0,0,maskMid.width,maskMid.height);mm.imageSmoothingEnabled=true;mm.drawImage(maskSmall,0,0,maskMid.width,maskMid.height);
-  const md=mm.getImageData(0,0,maskMid.width,maskMid.height),a8=md.data;for(let i=3;i<a8.length;i+=4){const v=(a8[i]-128)*2.4+128;a8[i]=v<0?0:v>255?255:v;}mm.putImageData(md,0,0);
-  const bx=maskBig.getContext('2d');bx.clearRect(0,0,maskBig.width,maskBig.height);bx.imageSmoothingEnabled=true;bx.drawImage(maskMid,0,0,maskBig.width,maskBig.height);
-  const ec=edgeC.getContext('2d');ec.globalCompositeOperation='source-over';ec.clearRect(0,0,edgeC.width,edgeC.height);const o=.055*LS;
-  for(let k=0;k<12;k++){const a=k/12*Math.PI*2;ec.drawImage(maskBig,Math.cos(a)*o,Math.sin(a)*o);}
-  ec.globalCompositeOperation='source-in';ec.fillStyle='#2e170a';ec.fillRect(0,0,edgeC.width,edgeC.height);ec.globalCompositeOperation='source-over';
-  for(const [c,dy,col] of [[rimC,.075*LS,'#f0b874'],[shC,-.11*LS,'rgba(80,38,14,.6)']]){const x=c.getContext('2d');x.globalCompositeOperation='source-over';x.clearRect(0,0,c.width,c.height);x.drawImage(maskBig,0,0);
-    x.globalCompositeOperation='destination-out';x.drawImage(maskBig,0,dy);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='source-over';}
-  const g=groundC.getContext('2d');g.globalCompositeOperation='source-over';g.clearRect(0,0,groundC.width,groundC.height);g.drawImage(texC,0,0);
-  g.globalCompositeOperation='destination-in';g.drawImage(maskBig,0,0);
-  g.globalCompositeOperation='source-over';g.drawImage(shC,0,0);g.drawImage(rimC,0,0);
-  g.globalCompositeOperation='destination-over';g.drawImage(edgeC,0,0);g.globalCompositeOperation='source-over';
-  buildBack();maskDirty=false;
+  const part=(c,x,y,w,h,draw)=>{c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.clearRect(x,y,w,h);draw(c);c.restore();};
+  const mm=maskMid.getContext('2d',{willReadFrequently:true});part(mm,fx*4,fy*4,fw*4,fh*4,c=>{c.imageSmoothingEnabled=true;c.drawImage(maskSmall,0,0,maskMid.width,maskMid.height);});
+  const md=mm.getImageData(fx*4,fy*4,fw*4,fh*4),a8=md.data;for(let i=3;i<a8.length;i+=4){const v=(a8[i]-128)*2.4+128;a8[i]=v<0?0:v>255?255:v;}mm.putImageData(md,fx*4,fy*4);
+  const q=LS/FD,X=Math.floor(fx*q),Y=Math.floor(fy*q),W=Math.ceil((fx+fw)*q)-X,Hh=Math.ceil((fy+fh)*q)-Y,big=(cnv,draw)=>part(cnv.getContext('2d'),X,Y,W,Hh,draw);
+  big(maskBig,c=>{c.imageSmoothingEnabled=true;c.drawImage(maskMid,0,0,maskBig.width,maskBig.height);});
+  const put=(c,src,dx,dy)=>{const sx=Math.max(0,X-4-Math.ceil(LS*.12)),sy=Math.max(0,Y-4-Math.ceil(LS*.12)),sw=Math.min(src.width,X+W+4+Math.ceil(LS*.12))-sx,sh=Math.min(src.height,Y+Hh+4+Math.ceil(LS*.12))-sy;c.drawImage(src,sx,sy,sw,sh,sx+dx,sy+dy,sw,sh);};
+  const tint=(c,col)=>{c.globalCompositeOperation='source-in';c.fillStyle=col;c.fillRect(X,Y,W,Hh);};
+  big(edgeC,c=>{const o=.055*LS;for(let k=0;k<12;k++){const a=k/12*Math.PI*2;put(c,maskBig,Math.cos(a)*o,Math.sin(a)*o);}tint(c,'#2e170a');});
+  for(const [cnv,dy,col] of [[rimC,.075*LS,'#f0b874'],[shC,-.11*LS,'rgba(80,38,14,.6)']])big(cnv,c=>{put(c,maskBig,0,0);c.globalCompositeOperation='destination-out';put(c,maskBig,0,dy);tint(c,col);});
+  big(groundC,c=>{put(c,texC,0,0);c.globalCompositeOperation='destination-in';put(c,maskBig,0,0);
+    c.globalCompositeOperation='source-over';put(c,shC,0,0);put(c,rimC,0,0);c.globalCompositeOperation='destination-over';put(c,edgeC,0,0);});
 }
 function buildLayer(){
   if(!texC||texLS!==texScale()||rockSig()!==texSig){makeTex();texSig=rockSig();}
@@ -1951,9 +1980,9 @@ function drawWater(){
 }
 function drawFlood(){
   const cs=1/FD;
-  if(nDirt){const cols=['#9a5d2c','#b06d36','#c4823f','#d8a05e'],P=[new Path2D(),new Path2D(),new Path2D(),new Path2D()],O=new Path2D(),r=cs*.82;
-    for(let k=0;k<FW*FH;k++)if(fmat[k]===F_DIRT){const x=(k%FW+.5)*cs,y=(((k/FW)|0)+.5)*cs;let b=fshade[k]>>6;if(k>=FW&&fmat[k-FW]!==F_DIRT&&b<3)b++;O.moveTo(x+r+.022,y);O.arc(x,y,r+.022,0,7);P[b].moveTo(x+r,y);P[b].arc(x,y,r,0,7);}
-    ctx.fillStyle='#3e200c';ctx.fill(O);for(let i=0;i<4;i++){ctx.fillStyle=cols[i];ctx.fill(P[i]);}}
+  if(nDirt){const cols=['#9a5d2c','#b06d36','#c4823f','#d8a05e','#8e3f24','#a34d2e','#b9623f','#cf7f5a','#4d3b4e','#61505f','#786679','#93829a'],P=cols.map(()=>new Path2D()),O=new Path2D(),r=cs*.82;
+    for(let k=0;k<FW*FH;k++)if(fmat[k]===F_DIRT){const x=(k%FW+.5)*cs,y=(((k/FW)|0)+.5)*cs;let b=fshade[k]>>6;if(k>=FW&&fmat[k-FW]!==F_DIRT&&b<3)b++;b+=4*earthI(Math.floor(y)-SKY);O.moveTo(x+r+.022,y);O.arc(x,y,r+.022,0,7);P[b].moveTo(x+r,y);P[b].arc(x,y,r,0,7);}
+    ctx.fillStyle='#3e200c';ctx.fill(O);for(let i=0;i<cols.length;i++){ctx.fillStyle=cols[i];ctx.fill(P[i]);}}
   drawWater();
 }
 const WOLD=['#cdb9bd','#8f7a80','#ece2e4'];
@@ -1988,37 +2017,45 @@ function drawWorm(w,sel,ov){
     if(w.state==='faint'){for(let i=0;i<3;i++){const a=T*3+i*2.1;ctx.fillStyle='#ffe066';ctx.font=`${s*2.2}px sans-serif`;ctx.textAlign='center';ctx.fillText('★',d*s*2.2+Math.cos(a)*s*1.6,-s*3+Math.sin(a)*s*.6);}ctx.textAlign='left';}
     else{const z=(T*.4+w.id*.3)%1;ctx.globalAlpha=1-z;ctx.fillStyle='rgba(240,230,215,.95)';ctx.font=`italic ${s*2.6}px Georgia`;ctx.fillText('z',d*s*3+z*s,-s*2.6-z*s*3);ctx.globalAlpha=1;}
     ctx.restore();drawThought(w,X,Y-s*3.2,d);return;}
-  const moving=w.state==='walk'||w.state==='surface'||w.state==='waitLift';
-  const bob=moving&&!air?Math.sin(w.phase*1.3)*s*.18:0;
-  const lean=(moving?.12*d:0)+(air?Math.sin(T*14)*.25:0);
-  const tail={x:-d*s*2.6,y:-s*.55+(air?Math.sin(T*12+1)*s:0)},base={x:-d*s*.4,y:-s*.9},mid={x:d*s*.15+lean*H0*.3,y:-H0*.5+bob*.5},head={x:d*s*.5+lean*H0*.6,y:-H0+s*.9+bob};
-  const spine=()=>{ctx.beginPath();ctx.moveTo(tail.x,tail.y);ctx.quadraticCurveTo(base.x-d*s*.2,base.y+s*.6,base.x,base.y);ctx.bezierCurveTo(base.x+d*s*1.1,base.y-H0*.15,mid.x-d*s*.6,mid.y,head.x,head.y);};
+  // vartalo: häntä seuraa madon kulkemaa reittiä, ja supistusaalto kulkee päästä häntään
+  const g=ov?{face:d,down:0,move:0}:gaitOf(w),mv=air?0:g.move,f=g.face,dn=air?0:g.down,wave=Math.sin(w.phase*.9)*mv;
+  const bob=air?0:Math.sin(w.phase*.9+.8)*s*.22*mv;
+  const lean=.12*f*mv+(air?Math.sin(T*14)*.25:0),mix=(a,b,k)=>a+(b-a)*k;
+  const up={x:f*s*.5+lean*H0*.6+f*s*.55*wave,y:-H0+s*.9+bob+s*.35*Math.abs(wave)};
+  const head={x:mix(up.x,f*s*1.5,dn),y:mix(up.y,-s*1.25+bob*.5,dn)},base={x:-f*s*.4*(1-dn),y:-s*.9},mid={x:mix(f*s*.15+lean*H0*.3,f*s*.8,dn),y:mix(-H0*.5+bob*.5,-s*1.5,dn)};
+  const len=s*(3.3-.9*wave+1.3*dn),rest=[[-f*s*1.55,-s*.6],[-f*s*2.7,-s*.5+(air?Math.sin(T*12+1)*s:0)]],tr=mv>.02?tailPts(w,[len*.5,len]):rest;
+  const tailP=rest.map((q,i)=>{const p=tr[i]||q;return[mix(q[0],p[0],mv),mix(q[1],p[1]-s*.55,mv)];});
+  const N=4,pts=smoothPts([tailP[1],tailP[0],[base.x,base.y],[mid.x,mid.y],[head.x,head.y]],N),last=pts.length-1;
+  const nor=pts.map((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(last,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[(b[1]-a[1])/l,-(b[0]-a[0])/l];});
+  const wid=pts.map((p,i)=>{const u=i/last;return s*1.05*(.62+.38*Math.min(1,u*3.2))*(1+.14*mv*Math.sin(w.phase*.9+u*6.5));});
+  const body=add=>{ctx.beginPath();for(let i=0;i<=last;i++)ctx.lineTo(pts[i][0]+nor[i][0]*(wid[i]+add),pts[i][1]+nor[i][1]*(wid[i]+add));for(let i=last;i>=0;i--)ctx.lineTo(pts[i][0]-nor[i][0]*(wid[i]+add),pts[i][1]-nor[i][1]*(wid[i]+add));ctx.closePath();
+    ctx.moveTo(pts[0][0]+wid[0]+add,pts[0][1]);ctx.arc(pts[0][0],pts[0][1],wid[0]+add,0,7);ctx.fill();
+    for(const i of [N,2*N]){ctx.beginPath();ctx.arc(pts[i][0],pts[i][1],wid[i]+add,0,7);ctx.fill();}};
   ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.strokeStyle=pal[1];ctx.lineWidth=s*2.5;spine();ctx.stroke();
-  ctx.strokeStyle=pal[0];ctx.lineWidth=s*2.1;spine();ctx.stroke();
-  ctx.save();ctx.translate(d*s*.35,0);ctx.globalAlpha=.55;ctx.strokeStyle=pal[2];ctx.lineWidth=s*.7;spine();ctx.stroke();ctx.restore();
-  ctx.strokeStyle='rgba(180,70,90,.35)';ctx.lineWidth=.012;
-  for(let k=1;k<6;k++){const t=k/6,yy=base.y+(head.y-base.y)*t+s*.2,xx=base.x+(head.x-base.x)*t+Math.sin(t*Math.PI)*d*s*.3;ctx.beginPath();ctx.moveTo(xx-s*.95,yy);ctx.quadraticCurveTo(xx,yy+s*.35,xx+s*.95,yy);ctx.stroke();}
-  if(!w.baby){const t=.35,yy=base.y+(head.y-base.y)*t,xx=base.x+(head.x-base.x)*t+d*s*.25;ctx.fillStyle='rgba(225,120,135,.8)';ctx.beginPath();ctx.ellipse(xx,yy,s*1.12,s*.55,lean,0,7);ctx.fill();}
+  ctx.fillStyle=pal[1];body(s*.2);ctx.fillStyle=pal[0];body(0);
+  ctx.globalAlpha=.55;ctx.strokeStyle=pal[2];ctx.lineWidth=s*.6;ctx.beginPath();for(let i=N;i<=last;i++)ctx.lineTo(pts[i][0]+f*s*.35*Math.min(1,(i-N)/N),pts[i][1]);ctx.stroke();ctx.globalAlpha=1;
+  ctx.strokeStyle='rgba(180,70,90,.35)';ctx.lineWidth=.012;ctx.beginPath();
+  for(let i=1;i<last-1;i++){if(i===2*N+1||i===2*N+2)continue;const [x,y]=pts[i],[nx,ny]=nor[i],q=wid[i]*.92,tx=-ny*s*.3,ty=nx*s*.3;ctx.moveTo(x+nx*q,y+ny*q);ctx.quadraticCurveTo(x-tx,y-ty,x-nx*q,y-ny*q);}ctx.stroke();
+  if(!w.baby){const i=2*N+1,[x,y]=pts[i],[nx,ny]=nor[i];ctx.fillStyle='rgba(225,120,135,.8)';ctx.beginPath();ctx.ellipse(x,y,wid[i]*1.07,s*.55,Math.atan2(ny,nx),0,7);ctx.fill();}
   ctx.fillStyle=pal[0];ctx.beginPath();ctx.ellipse(head.x,head.y-s*.3,s*1.35,s*1.45,lean,0,7);ctx.fill();ctx.strokeStyle=pal[1];ctx.lineWidth=.02;ctx.stroke();
-  ctx.fillStyle='rgba(255,240,240,.55)';ctx.beginPath();ctx.ellipse(head.x-d*s*.45,head.y-s*1.05,s*.5,s*.28,-.4*d,0,7);ctx.fill();
-  const ex=head.x+d*s*.55,ey=head.y-s*.65,scared=air||w.thought==='😱'||w.thought==='😣'||w.thought==='😨';
+  ctx.fillStyle='rgba(255,240,240,.55)';ctx.beginPath();ctx.ellipse(head.x-f*s*.45,head.y-s*1.05,s*.5,s*.28,-.4*f,0,7);ctx.fill();
+  const ex=head.x+f*s*.55,ey=head.y-s*.65,scared=air||w.thought==='😱'||w.thought==='😣'||w.thought==='😨';
   for(const o of [-.55,.55]){const x0=ex+o*s*.95;
     ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x0,ey,s*.62,s*(scared?.85:.75),0,0,7);ctx.fill();ctx.strokeStyle='#7a3443';ctx.lineWidth=.014;ctx.stroke();
-    if(w.blink>0||scared){const pr=scared?s*.22:s*.3;ctx.fillStyle='#1b1012';ctx.beginPath();ctx.arc(x0+d*s*.22,ey+s*.1,pr,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x0+d*s*.22-s*.1,ey-s*.05,pr*.35,0,7);ctx.fill();}
+    if(w.blink>0||scared){const pr=scared?s*.22:s*.3;ctx.fillStyle='#1b1012';ctx.beginPath();ctx.arc(x0+f*s*.22,ey+s*.1,pr,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x0+f*s*.22-s*.1,ey-s*.05,pr*.35,0,7);ctx.fill();}
     else{ctx.strokeStyle='#5a2430';ctx.lineWidth=.016;ctx.beginPath();ctx.moveTo(x0-s*.45,ey+s*.05);ctx.lineTo(x0+s*.45,ey+s*.05);ctx.stroke();}}
   const happy=avgNeeds(w);ctx.strokeStyle='#6e2a38';ctx.lineWidth=.016;ctx.beginPath();
-  if(scared){ctx.ellipse(head.x+d*s*.7,head.y+s*.35,s*.26,s*.34,0,0,7);ctx.fillStyle='#6e2a38';ctx.fill();}
-  else if(happy>45){ctx.arc(head.x+d*s*.65,head.y+s*.05,s*.42,.25,Math.PI-.25);ctx.stroke();}
-  else{ctx.arc(head.x+d*s*.65,head.y+s*.55,s*.35,Math.PI+.4,-.4);ctx.stroke();}
-  ctx.fillStyle='rgba(235,100,120,.4)';ctx.beginPath();ctx.ellipse(head.x+d*s*1.15,head.y+s*.05,s*.32,s*.2,0,0,7);ctx.fill();
+  if(scared){ctx.ellipse(head.x+f*s*.7,head.y+s*.35,s*.26,s*.34,0,0,7);ctx.fillStyle='#6e2a38';ctx.fill();}
+  else if(happy>45){ctx.arc(head.x+f*s*.65,head.y+s*.05,s*.42,.25,Math.PI-.25);ctx.stroke();}
+  else{ctx.arc(head.x+f*s*.65,head.y+s*.55,s*.35,Math.PI+.4,-.4);ctx.stroke();}
+  ctx.fillStyle='rgba(235,100,120,.4)';ctx.beginPath();ctx.ellipse(head.x+f*s*1.15,head.y+s*.05,s*.32,s*.2,0,0,7);ctx.fill();
   if(w.state==='juhla'){ // juhlahattu
-    const hx=head.x-d*s*.1,hy=head.y-s*1.5;ctx.beginPath();ctx.moveTo(hx-s*.8,hy);ctx.lineTo(hx+s*.8,hy);ctx.lineTo(hx+d*s*.15,hy-s*1.9);ctx.closePath();ctx.fillStyle=['#3498db','#f1c40f','#2f9b6e','#e74c3c'][w.id%4];ctx.fill();ink(.014);ctx.stroke();
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(hx+d*s*.15,hy-s*1.9,s*.32,0,7);ctx.fill();ctx.stroke();}
-  else if(isNight()&&w.state!=='sleep'&&w.state!=='faint'&&!w.baby){const hx=head.x-d*s*.1,hy=head.y-s*1.55;ctx.strokeStyle='#333';ctx.lineWidth=.022;ctx.beginPath();ctx.ellipse(head.x,head.y-s*.9,s*1.3,s*.45,lean,Math.PI,0);ctx.stroke();
+    const hx=head.x-f*s*.1,hy=head.y-s*1.5;ctx.beginPath();ctx.moveTo(hx-s*.8,hy);ctx.lineTo(hx+s*.8,hy);ctx.lineTo(hx+f*s*.15,hy-s*1.9);ctx.closePath();ctx.fillStyle=['#3498db','#f1c40f','#2f9b6e','#e74c3c'][w.id%4];ctx.fill();ink(.014);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(hx+f*s*.15,hy-s*1.9,s*.32,0,7);ctx.fill();ctx.stroke();}
+  else if(isNight()&&w.state!=='sleep'&&w.state!=='faint'&&!w.baby){const hx=head.x-f*s*.1,hy=head.y-s*1.55;ctx.strokeStyle='#333';ctx.lineWidth=.022;ctx.beginPath();ctx.ellipse(head.x,head.y-s*.9,s*1.3,s*.45,lean,Math.PI,0);ctx.stroke();
     ctx.fillStyle=w.state==='sleep'?'#bbb':'#ffe066';ctx.beginPath();ctx.arc(hx+d*s*.3,hy,s*.42,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=.014;ctx.stroke();}
-  if(w.carry){ctx.save();ctx.translate(head.x+d*s*1.4,head.y+s*.4);ctx.rotate(d*.4);ctx.beginPath();ctx.moveTo(-.16,0);ctx.bezierCurveTo(-.06,-.1,.08,-.09,.16,0);ctx.bezierCurveTo(.08,.09,-.06,.1,-.16,0);ctx.fillStyle='#7fd14e';ctx.fill();ctx.strokeStyle='#2a5a12';ctx.lineWidth=.02;ctx.stroke();ctx.restore();}
-  if(w.carryT&&TREAS[w.carryT]){ctx.save();ctx.translate(head.x+d*s*1.5,head.y+s*.2);ctx.font='.26px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(TREAS[w.carryT].ic,0,0);ctx.restore();}
+  if(w.carry){ctx.save();ctx.translate(head.x+f*s*1.4,head.y+s*.4);ctx.rotate(f*.4);ctx.beginPath();ctx.moveTo(-.16,0);ctx.bezierCurveTo(-.06,-.1,.08,-.09,.16,0);ctx.bezierCurveTo(.08,.09,-.06,.1,-.16,0);ctx.fillStyle='#7fd14e';ctx.fill();ctx.strokeStyle='#2a5a12';ctx.lineWidth=.02;ctx.stroke();ctx.restore();}
+  if(w.carryT&&TREAS[w.carryT]){ctx.save();ctx.translate(head.x+f*s*1.5,head.y+s*.2);ctx.font='.26px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(TREAS[w.carryT].ic,0,0);ctx.restore();}
   ctx.restore();
   if(!ov)drawThought(w,X+d*s*.5,Y-H0-.05,d);
 }
@@ -2200,6 +2237,7 @@ function render(){
   drawFloors();
   drawFlood();
   drawBridges();
+  drawDebris();
   drawFrost();
   drawSurface();
   drawPiles();
@@ -2227,6 +2265,7 @@ function render(){
   for(const p of parts){ctx.globalAlpha=clamp(p.t*2,0,1);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,.045,0,7);ctx.fill();}ctx.globalAlpha=1;
   for(const k of rockets){ctx.strokeStyle='#ffd84d';ctx.lineWidth=.05;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(k.x,k.y);ctx.lineTo(k.x,k.y+.22);ctx.stroke();}
   drawTreasures();
+  drawHold();
   for(const f of floats){ctx.globalAlpha=clamp(f.t,0,1);ctx.font=`.24px 'Patrick Hand',cursive`;ctx.textAlign='center';ctx.lineWidth=.06;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.strokeText(f.txt,f.x,f.y);ctx.fillStyle=f.col;ctx.fillText(f.txt,f.x,f.y);ctx.textAlign='left';}ctx.globalAlpha=1;
   // otsikko kuin piirroksessa
   ctx.save();ctx.translate(CX-3.8,.15);ctx.rotate(-.02);ctx.font=`.36px 'Patrick Hand',cursive`;const tbw=ctx.measureText('MATOTALO').width;ctx.font=`.2px 'Patrick Hand',cursive`;const tbw2=ctx.measureText('– YHTEINEN').width;ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.roundRect(0,0,tbw+tbw2+.35,.52,.06);ctx.fill();ink(.03);ctx.stroke();
@@ -2288,7 +2327,7 @@ function checkUnlocks(){
 function toolInfo(){
   const t=TOOLS.find(x=>x.id===tool);
   if(tool==='katso')setInfo('<span class="t">👆 Valitse</span><br>Napauta matoa nähdäksesi, mitä se tekee ja tarvitsee. Napauta pinnalle pudonnutta lehteä 🍃, niin mato käy hakemassa sen.');
-  else if(tool==='kaiva')setInfo('<span class="t">⛏️ Kaiva</span> (multa 1 🟫, savi 2 🟫, syvämaa 3 🟫 / ruutu)<br>Napauta maata käytävän vieressä. Kivet ovat liian kovia. Maasta löytyy aarteita – syvemmältä enemmän.');
+  else if(tool==='kaiva')setInfo('<span class="t">⛏️ Kaiva</span> (multa 1 🟫, savi 2 🟫, syvämaa 3 🟫 / ruutu)<br>Napauta maata käytävän vieressä – tai pidä sormea hetki pohjassa käytävän kohdalla ja vedä, niin kaivat monta ruutua kerralla. Maasta löytyy aarteita – syvemmältä enemmän.');
   else if(tool==='tikkaat')setInfo('<span class="t">🪜 Tikkaat</span> ('+LADDER_COST+' 🟫)<br>Päällekkäisten käytävien ja huoneiden välissä on lattia. Napauta lattiaa kohdasta, johon haluat tikkaat – madot kulkevat kerrosten väliä vain tikkaita pitkin. Napauta tikkaita uudelleen, jos haluat purkaa ne.');
   else if(tool==='paikkaa')setInfo('<span class="t">🧱 Korjaa</span><br>Napauta käytävää täyttääksesi sen mullalla (1 🟫) – myyrän käytävät (oranssit reunat) päästävät sadevettä sisään. Napauta rikkinäistä huonetta korjataksesi sen.');
   else if(tool==='purku')setInfo('<span class="t">🧹 Pura</span><br>Napauta huonetta purkaaksesi sen. Saat puolet mullasta takaisin.');
@@ -2419,29 +2458,7 @@ function tap(px,py){
     else toolInfo();
     return;}
   if(!inB(r,c))return;
-  if(tool==='kaiva'){
-    const cell=G.grid[r][c];
-    if(cell.t==='rock'){toast('🪨 Kivi on liian kova kaivettavaksi.');return;}
-    if(cell.t!=='soil')return;
-    if(r===0){toast('🌱 Nurmikattoa ei voi kaivaa – se suojaa matojen taloa sateelta ja linnuilta. Sadevedelle voit tehdä aukon ⟦K⟧ Kaivo-työkalulla.');return;}
-    const win=seasonI()===3;
-    if(wellAt(r-1,c)){ // suoraan kaivon alla: kaivo syvenee
-      if(G.multa<1){toast('Multa ei riitä. Madot tekevät multaa syödessään lehtiä.');return;}
-      G.multa-=1;sfx('dig');cell.t='well';cell.mole=false;dirty=true;shakeT=.3;
-      for(let i=0;i<8;i++)parts.push({x:c+.5,y:SKY+r+.5,vx:(rnd()-.5)*3,vy:-rnd()*2.5,t:.6,col:'#8b5d3b'});
-      if(bridgeAt(r,c)){floats.push({x:c+.5,y:SKY+r+.6,txt:'Silta!',t:1.5,col:'#2a2320'});toast('<span class="t">🌉 Kaivo ulottuu käytävien kohdalle</span><br>Kaivon yli syntyi silta, jota pitkin madot pääsevät kulkemaan. Kaivon vesi voi kuitenkin valua käytäviin, jos kaivo täyttyy sillan korkeudelle asti.');}
-      else if(walk(r,c-1)||walk(r,c+1))toast('💦 Kaivo ulottuu nyt käytävän viereen – vesi pääsee valumaan käytävään! 🧱 Korjaa-työkalulla saat kaivon pohjaa täytettyä.');
-      else if(r===GW_ROW)toast('<span class="t">💧 Kaivo ylsi pohjaveteen!</span><br>Pohjalle tihkuu nyt hitaasti vettä ilman sadettakin, ja mitä syvemmälle kaivat, sitä enemmän. Pelkkä pohjavesi ei silti riitä isolle talolle – sadevettäkin tarvitaan.');
-      else toastOnce('welldeep',`⟦K⟧ Kaivo syveni – nyt se on ${wellDepth(c)} ruutua syvä. Syvempään kaivoon mahtuu enemmän sadevettä.`);
-      return;}
-    if(!adjWalk(r,c)&&!acrossWell(r,c)){toast('⛏️ Kaiva käytävän vierestä – tai kaivon alta, jos haluat syventää kaivoa.');return;}
-    const dc=digCost(r);if(G.multa<dc){toast(`Multa ei riitä – ${layerName(r)} kaivaminen maksaa ${dc} 🟫. Madot tekevät multaa syödessään lehtiä.`);return;}
-    if(r>=CLAY_R&&!(G.stats.deep>=CLAY_R))toast(r>=DEEP_R?'<span class="t">🪨 Syvämaa!</span><br>Täällä maa on kovaa ja tummaa: kaivaminen maksaa 3 🟫 ruudulta, mutta aarteita löytyy useammin.':'<span class="t">🧱 Savikerros!</span><br>Savi on raskasta kaivaa: 2 🟫 ruudulta. Savesta löytyy fossiileja ja jalokiviä – ja jostain kuulemma kristalliluolia…');
-    else if(r>=DEEP_R&&!(G.stats.deep>=DEEP_R))toast('<span class="t">🪨 Syvämaa!</span><br>Kaivaminen maksaa 3 🟫 ruudulta, mutta aarteita löytyy useammin. Sanotaan, että aivan pohjalla on muinaisen matokaupungin rauniot…');
-    G.stats.deep=Math.max(G.stats.deep||0,r);
-    if(!kitchens().length&&G.multa>=ROOMS.keittio.cost&&G.multa-dc<ROOMS.keittio.cost)toast('<span class="t">💡 Muista keittiö!</span><br>Multa riittää nyt juuri 🍲 keittiöön (10 🟫). Kokkaamalla madot tekevät lisää multaa. Ilman keittiötä madot joutuvat syömään lehdet raakana, ja multaa kertyy hitaasti.');
-    G.multa-=dc;sfx('dig');digFind(r,c,win);cell.t='tun';cell.mole=false;dirty=true;if(hasFloor(r,c)||hasFloor(r-1,c))toastOnce('ladhint','Kerrosten välissä on lattia. Rakenna siihen 🪜 Tikkaat, niin madot pääsevät kulkemaan kerroksesta toiseen.');if(bridgeAt(r,c-1)||bridgeAt(r,c+1)){sfx('build');const bc=bridgeAt(r,c-1)?c-1:c+1;floats.push({x:bc+.5,y:SKY+r+.6,txt:'Silta!',t:1.5,col:'#2a2320'});toast('<span class="t">🌉 Silta kaivon yli!</span><br>Kaivon kummallakin puolella on nyt käytävä, joten madot pääsevät kulkemaan sillan yli. Muista, että kaivon vesi voi valua käytäviin, jos kaivo täyttyy sillan korkeudelle asti.');}
-    else if(wellAt(r,c-1)||wellAt(r,c+1))toast('💦 Tämä käytävä on kaivon vieressä – kaivon vesi pääsee nyt valumaan sisään! Jos kaivat käytävän myös kaivon toiselle puolelle, kaivon yli syntyy silta. 🧱 Korjaa-työkalulla saat käytävän umpeen.');crumbleQ.push([r,c,.07]);shakeT=.3;for(let i=0;i<8;i++)parts.push({x:c+.5,y:SKY+r+.5,vx:(rnd()-.5)*3,vy:-rnd()*2.5,t:.6,col:'#8b5d3b'});return;}
+  if(tool==='kaiva'){digAt(r,c);return;}
   if(tool==='tikkaat'){
     const lo=hasFloor(r,c),up=hasFloor(r-1,c);let fr=-1;
     if(lo&&up)fr=(y-SKY-r)>.5?r:r-1;else if(lo)fr=r;else if(up)fr=r-1;
@@ -2508,6 +2525,119 @@ function tap(px,py){
   }
 }
 const ptrs=new Map();let drag=null,pinch=null;
+// Kaivaa yhden ruudun. Palauttaa true, jos kaivaminen onnistui.
+function digAt(r,c){
+  const cell=G.grid[r][c];
+  if(cell.t==='rock'){toast('🪨 Kivi on liian kova kaivettavaksi.');return;}
+  if(cell.t!=='soil')return;
+  if(r===0){toast('🌱 Nurmikattoa ei voi kaivaa – se suojaa matojen taloa sateelta ja linnuilta. Sadevedelle voit tehdä aukon ⟦K⟧ Kaivo-työkalulla.');return;}
+  const win=seasonI()===3;
+  if(wellAt(r-1,c)){ // suoraan kaivon alla: kaivo syvenee
+    if(G.multa<1){toast('Multa ei riitä. Madot tekevät multaa syödessään lehtiä.');return;}
+    G.multa-=1;cell.t='well';cell.mole=false;dirty=true;digBurst(r,c);
+    if(bridgeAt(r,c)){floats.push({x:c+.5,y:SKY+r+.6,txt:'Silta!',t:1.5,col:'#2a2320'});toast('<span class="t">🌉 Kaivo ulottuu käytävien kohdalle</span><br>Kaivon yli syntyi silta, jota pitkin madot pääsevät kulkemaan. Kaivon vesi voi kuitenkin valua käytäviin, jos kaivo täyttyy sillan korkeudelle asti.');}
+    else if(walk(r,c-1)||walk(r,c+1))toast('💦 Kaivo ulottuu nyt käytävän viereen – vesi pääsee valumaan käytävään! 🧱 Korjaa-työkalulla saat kaivon pohjaa täytettyä.');
+    else if(r===GW_ROW)toast('<span class="t">💧 Kaivo ylsi pohjaveteen!</span><br>Pohjalle tihkuu nyt hitaasti vettä ilman sadettakin, ja mitä syvemmälle kaivat, sitä enemmän. Pelkkä pohjavesi ei silti riitä isolle talolle – sadevettäkin tarvitaan.');
+    else toastOnce('welldeep',`⟦K⟧ Kaivo syveni – nyt se on ${wellDepth(c)} ruutua syvä. Syvempään kaivoon mahtuu enemmän sadevettä.`);
+    return true;}
+  if(!adjWalk(r,c)&&!acrossWell(r,c)){toast('⛏️ Kaiva käytävän vierestä – tai kaivon alta, jos haluat syventää kaivoa.');return;}
+  const dc=digCost(r);if(G.multa<dc){toast(`Multa ei riitä – ${layerName(r)} kaivaminen maksaa ${dc} 🟫. Madot tekevät multaa syödessään lehtiä.`);return;}
+  if(r>=CLAY_R&&!(G.stats.deep>=CLAY_R))toast(r>=DEEP_R?'<span class="t">🪨 Syvämaa!</span><br>Täällä maa on kovaa ja tummaa: kaivaminen maksaa 3 🟫 ruudulta, mutta aarteita löytyy useammin.':'<span class="t">🧱 Savikerros!</span><br>Savi on raskasta kaivaa: 2 🟫 ruudulta. Savesta löytyy fossiileja ja jalokiviä – ja jostain kuulemma kristalliluolia…');
+  else if(r>=DEEP_R&&!(G.stats.deep>=DEEP_R))toast('<span class="t">🪨 Syvämaa!</span><br>Kaivaminen maksaa 3 🟫 ruudulta, mutta aarteita löytyy useammin. Sanotaan, että aivan pohjalla on muinaisen matokaupungin rauniot…');
+  G.stats.deep=Math.max(G.stats.deep||0,r);
+  if(!kitchens().length&&G.multa>=ROOMS.keittio.cost&&G.multa-dc<ROOMS.keittio.cost)toast('<span class="t">💡 Muista keittiö!</span><br>Multa riittää nyt juuri 🍲 keittiöön (10 🟫). Kokkaamalla madot tekevät lisää multaa. Ilman keittiötä madot joutuvat syömään lehdet raakana, ja multaa kertyy hitaasti.');
+  G.multa-=dc;digBurst(r,c);digFind(r,c,win);cell.t='tun';cell.mole=false;dirty=true;if(hasFloor(r,c)||hasFloor(r-1,c))toastOnce('ladhint','Kerrosten välissä on lattia. Rakenna siihen 🪜 Tikkaat, niin madot pääsevät kulkemaan kerroksesta toiseen.');if(bridgeAt(r,c-1)||bridgeAt(r,c+1)){sfx('build');const bc=bridgeAt(r,c-1)?c-1:c+1;floats.push({x:bc+.5,y:SKY+r+.6,txt:'Silta!',t:1.5,col:'#2a2320'});toast('<span class="t">🌉 Silta kaivon yli!</span><br>Kaivon kummallakin puolella on nyt käytävä, joten madot pääsevät kulkemaan sillan yli. Muista, että kaivon vesi voi valua käytäviin, jos kaivo täyttyy sillan korkeudelle asti.');}
+  else if(wellAt(r,c-1)||wellAt(r,c+1))toast('💦 Tämä käytävä on kaivon vieressä – kaivon vesi pääsee nyt valumaan sisään! Jos kaivat käytävän myös kaivon toiselle puolelle, kaivon yli syntyy silta. 🧱 Korjaa-työkalulla saat käytävän umpeen.');
+  return true;
+}
+// Kaivaminen vetämällä: ensin pidetään sormea hetki paikallaan käytävässä, kaivossa tai niiden viereisessä mullassa.
+// Tavallinen veto siirtää aina karttaa, joten päälle unohtunut kaivuutyökalu ei kaiva vahingossa.
+const DIG_HOLD=350; // ms
+function updateHold(){if(drag&&drag.dig&&!drag.armed&&!drag.moved&&performance.now()-drag.t0>=DIG_HOLD){drag.armed=true;sfx('plink');}}
+function drawHold(){ // rengas sormen ympärillä: täyttyy painalluksen aikana ja hehkuu, kun vetäminen kaivaa
+  if(!drag||!drag.dig||(drag.moved&&!drag.armed))return;
+  const {x,y}=drag.dig,k=clamp((performance.now()-drag.t0-120)/(DIG_HOLD-120),0,1);if(k<=0)return;
+  ctx.lineCap='round';ctx.lineWidth=.13;ctx.strokeStyle='rgba(46,23,10,.55)';ctx.beginPath();ctx.arc(x,y,.72,0,7);ctx.stroke();
+  ctx.lineWidth=.08;ctx.strokeStyle=drag.armed?'#ffe066':'#fff6e0';ctx.beginPath();ctx.arc(x,y,.72,-Math.PI/2,-Math.PI/2+Math.PI*2*k);ctx.stroke();
+}
+function digStrokeStart(x,y){
+  const r=Math.floor(y-SKY),c=Math.floor(x);if(tool!=='kaiva'||G.over||!inB(r,c))return null;
+  const t=G.grid[r][c].t,under=wellAt(r-1,c);
+  if(!(wellAt(r,c)||walk(r,c)||(r>0&&t==='soil'&&(adjWalk(r,c)||acrossWell(r,c)||under))))return null;
+  return{x,y,r:-9,c:-9,well:wellAt(r,c)||under,end:false,said:{}};
+}
+function digStrokeTo(st,x,y){
+  const n=Math.max(1,Math.ceil(Math.hypot(x-st.x,y-st.y)/.1)),x0=st.x,y0=st.y;
+  for(let i=1;i<=n&&!st.end;i++){const px=x0+(x-x0)*i/n,py=y0+(y-y0)*i/n-SKY,r=Math.floor(py),c=Math.floor(px);
+    if(r===st.r&&c===st.c)continue;
+    if(st.r>-9){const m=.18; // ruutu vaihtuu vasta, kun sormi on selvästi sen puolella: vapiseva veto ei kaiva viereistä riviä
+      if((c!==st.c&&(px-c<m||px-c>1-m)&&r===st.r)||(r!==st.r&&(py-r<m||py-r>1-m)))continue;
+      if(r!==st.r&&c!==st.c)digStrokeCell(st,st.r,c);} // vinossa vedossa kulma kaivetaan auki
+    if(st.end)break;
+    st.r=r;st.c=c;digStrokeCell(st,r,c);}
+  st.x=x;st.y=y;
+}
+function digStrokeCell(st,r,c){
+  if(!inB(r,c)||r===0)return;const t=G.grid[r][c].t,say=(k,m)=>{if(!st.said[k]){st.said[k]=1;toast(m);}};
+  if(t==='rock'){say('rock','🪨 Kivi on liian kova kaivettavaksi – kierrä se.');return;}
+  if(t!=='soil')return;
+  const under=wellAt(r-1,c);
+  if(under&&!st.well){say('well','⟦K⟧ Tässä on kaivon pohja, joten veto ei kaiva sitä auki. Napauta ruutua, jos haluat syventää kaivoa.');return;}
+  if(!under&&!adjWalk(r,c)&&!acrossWell(r,c))return;
+  if(!under&&!kitchens().length&&G.multa>=ROOMS.keittio.cost&&G.multa-digCost(r)<ROOMS.keittio.cost){st.end=true;
+    toast('<span class="t">💡 Multa riittää juuri 🍲 keittiöön (10 🟫)</span><br>Rakenna ensin keittiö, niin multaa kertyy lisää. Yksittäisen ruudun voit silti kaivaa napauttamalla.');return;}
+  if(!digAt(r,c))st.end=true;
+}
+// ====== Lohkeava multa: kaivettu ruutu halkeaa paloiksi, jotka putoavat ja kasautuvat irtomullaksi ======
+const EARTH=[ // multa, savi, syvämaa
+  {sfx:'dig',nx:3,ny:3,crack:.07,shake:.12,bounce:.12,pile:1.5,crumbs:12,cols:['#8b5d3b','#a8683a','#6d4524'],dust:'176,124,78'},
+  {sfx:'digSavi',nx:2,ny:3,crack:.15,shake:.18,bounce:0,pile:2.2,crumbs:6,cols:['#a04a2a','#b85f3c','#7a3520'],dust:'170,92,62'},
+  {sfx:'digSyva',nx:4,ny:3,crack:.2,shake:.34,bounce:.38,pile:.8,crumbs:14,cols:['#5e4a5c','#7d6a7e','#3f3040'],dust:'140,124,146'}];
+const earthI=r=>r>=DEEP_R?2:r>=CLAY_R?1:0;
+let clods=[],crumbs=[],puffs=[];
+function digBurst(r,c){
+  const L=EARTH[earthI(r)],{nx,ny}=L,P=[];sfx(L.sfx,.05);shakeT=Math.max(shakeT,L.shake);
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)P.push([c+(i+(i&&i<nx?(rnd()-.5)*.6:0))/nx,SKY+r+(j+(j&&j<ny?(rnd()-.5)*.6:0))/ny]);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const q=[P[j*(nx+1)+i],P[j*(nx+1)+i+1],P[(j+1)*(nx+1)+i+1],P[(j+1)*(nx+1)+i]],cx=q.reduce((a,b)=>a+b[0],0)/4,cy=q.reduce((a,b)=>a+b[1],0)/4;
+    clods.push({L,q:q.map(([x,y])=>[x-cx,y-cy]),cx,cy,x:cx,y:cy,rad:.42/Math.max(nx,ny),wait:L.crack*(.7+rnd()*.8),w0:L.crack,vx:(cx-c-.5)*2.2+(rnd()-.5)*.8,vy:-rnd()*1.1,a:0,va:(rnd()-.5)*7,hits:0,t:3});}
+  if(clods.length>160)clods.splice(0,clods.length-160);
+  const n=Math.round(L.crumbs*(.7+rnd()*.6));
+  for(let i=0;i<n;i++)crumbs.push({x:c+.15+rnd()*.7,y:SKY+r+.15+rnd()*.6,vx:(rnd()-.5)*3.2,vy:-rnd()*2.6,r:.018+rnd()*.03,t:.7+rnd()*.7,b:L.bounce,col:L.cols[i%3]});
+  if(L.bounce>.3)for(let i=0;i<6;i++)crumbs.push({x:c+.5,y:SKY+r+.5,vx:(rnd()-.5)*6,vy:-1-rnd()*3,r:.02,t:.2+rnd()*.2,b:.5,col:i%2?'#ffe9a8':'#ffc24d'}); // kipinät kovasta maasta
+  for(let i=0;i<5;i++)puffs.push({x:c+.2+rnd()*.6,y:SKY+r+.4+rnd()*.5,vx:(rnd()-.5)*.9,vy:-.15-rnd()*.3,r:.12+rnd()*.1,t:0,dur:.6+rnd()*.5,col:L.dust});
+}
+const fineAt=(x,y)=>{const fx=Math.floor(x*FD),fy=Math.floor(y*FD);return fx<0||fx>=FW||fy>=FH?F_ROCK:fy<0?F_EMPTY:fmat[fy*FW+fx];};
+const firm=m=>m===F_SOIL||m===F_ROCK||m===F_WOOD||m===F_DIRT;
+function pileUp(d){ // pala murenee irtomullaksi siihen, mihin se pysähtyi
+  let n=Math.floor(d.L.pile)+(rnd()<d.L.pile%1?1:0);
+  while(n-->0){const fx=clamp(Math.floor(d.x*FD)+Math.floor(rnd()*3)-1,0,FW-1);let fy=clamp(Math.floor(d.y*FD),0,FH-1);
+    for(let k=0;k<6&&fy>SKY*FD;k++,fy--)if(fmat[fy*FW+fx]===F_EMPTY){fmat[fy*FW+fx]=F_DIRT;break;}}
+  sfx('muru',.05);
+}
+function updateDebris(dt){
+  if(paused)return;
+  for(const d of clods){if(d.wait>0){d.wait-=dt;continue;}
+    d.t-=dt;const wet=fineAt(d.x,d.y)===F_WATER,g=wet?3:11;d.vy=Math.min(d.vy+g*dt,wet?1.2:7);if(wet)d.vx*=1-2*dt;
+    if(firm(fineAt(d.x+Math.sign(d.vx)*d.rad,d.y)))d.vx*=-.3;
+    d.x+=d.vx*dt;d.y+=d.vy*dt;d.a+=d.va*dt;
+    if(d.vy>0&&firm(fineAt(d.x,d.y+d.rad))){
+      if(d.L.bounce&&d.vy>1.4&&d.hits<2){d.hits++;d.vy*=-d.L.bounce;d.vx*=.7;d.va*=.6;if(d.L.bounce>.3)sfx('muru',.05);}
+      else{d.t=0;pileUp(d);}}}
+  clods=clods.filter(d=>d.t>0);
+  for(const p of crumbs){p.t-=dt;p.vy+=9*dt;const y=p.y+p.vy*dt;if(p.vy>0&&firm(fineAt(p.x,y))){p.vy*=-p.b;p.vx*=.5;}else p.y=y;p.x+=p.vx*dt;}
+  crumbs=crumbs.filter(p=>p.t>0);if(crumbs.length>240)crumbs.splice(0,crumbs.length-240);
+  for(const p of puffs){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;}puffs=puffs.filter(p=>p.t<p.dur);
+}
+function drawDebris(){
+  for(const d of clods){const k=d.wait>0?clamp(1-d.wait/d.w0,0,1):1,sc=1-.13*k;
+    ctx.save();ctx.translate(d.x+(d.wait>0?Math.sin(T*70+d.cx*9)*.012*k:0),d.y);ctx.rotate(d.a);ctx.scale(sc,sc);
+    ctx.beginPath();for(const [x,y] of d.q)ctx.lineTo(x,y);ctx.closePath();ctx.lineJoin='round';ctx.lineWidth=.05*k;ctx.strokeStyle='#2e170a';if(k>.05)ctx.stroke();
+    ctx.save();ctx.clip();const z=.36,sx=clamp((d.cx-z)*LS,0,texC.width-2*z*LS),sy=clamp((d.cy-z)*LS,0,texC.height-2*z*LS);ctx.drawImage(texC,sx,sy,2*z*LS,2*z*LS,sx/LS-d.cx,sy/LS-d.cy,2*z,2*z);ctx.restore();
+    ctx.restore();}
+  for(const p of crumbs){ctx.globalAlpha=clamp(p.t*4,0,1);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();}
+  for(const p of puffs){const k=p.t/p.dur;ctx.globalAlpha=.34*(1-k);ctx.fillStyle=`rgb(${p.col})`;ctx.beginPath();ctx.arc(p.x,p.y,p.r*(1+k*1.6),0,7);ctx.fill();}
+  ctx.globalAlpha=1;
+}
 function digFind(r,c,win){
   if(rnd()>(r>=DEEP_R?.22:r>=CLAY_R?.17:.13))return;
   sfx('sparkle');
@@ -2532,16 +2662,18 @@ function drawPiles(){
 }
 const cvPos=e=>{const b=cv.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top};};
 cv.addEventListener('pointerdown',e=>{const p=cvPos(e);ptrs.set(e.pointerId,p);try{cv.setPointerCapture(e.pointerId)}catch(_){}
-  if(ptrs.size===1)drag={x:p.x,y:p.y,camX,camY,moved:false};
+  if(ptrs.size===1)drag={x:p.x,y:p.y,camX,camY,moved:false,t0:performance.now(),armed:false,dig:e.button===0?digStrokeStart((p.x+camX)/S,(p.y+camY)/S):null};
   else if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),zoom,mx:(a.x+b.x)/2,my:(a.y+b.y)/2};drag=null;}
   e.preventDefault();});
 cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=cvPos(e);ptrs.set(e.pointerId,p);
   if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()],d=Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
     camX-=mx-pinch.mx;camY-=my-pinch.my;pinch.mx=mx;pinch.my=my;setZoom(pinch.zoom*d/pinch.d,mx,my);return;}
   if(!drag)return;const dx=p.x-drag.x,dy=p.y-drag.y;if(Math.abs(dx)>8||Math.abs(dy)>8)drag.moved=true;
+  if(drag.armed){if(drag.moved)digStrokeTo(drag.dig,(p.x+camX)/S,(p.y+camY)/S);return;}
   if(drag.moved){camX=drag.camX-dx;camY=drag.camY-dy;clampCam();}});
 function ptrEnd(e,cancel){const p=ptrs.get(e.pointerId);ptrs.delete(e.pointerId);
   if(pinch){pinch=null;const rest=[...ptrs.values()][0];drag=rest?{x:rest.x,y:rest.y,camX,camY,moved:true}:null;return;}
+  if(drag&&drag.armed&&drag.moved&&!cancel&&p)digStrokeTo(drag.dig,(p.x+camX)/S,(p.y+camY)/S);
   if(drag&&!drag.moved&&!cancel&&p&&!pinTap(p.x,p.y))tap(p.x+camX,p.y+camY);
   if(!ptrs.size)drag=null;}
 cv.addEventListener('pointerup',e=>ptrEnd(e,false));
@@ -2550,6 +2682,7 @@ cv.addEventListener('wheel',e=>{const p=cvPos(e);
   if(e.ctrlKey)setZoom(zoom*Math.exp(-e.deltaY*.01),p.x,p.y);
   else{camX+=e.deltaX+(e.shiftKey?e.deltaY:0);camY+=e.shiftKey?0:e.deltaY;clampCam();}
   e.preventDefault();},{passive:false});
+cv.addEventListener('contextmenu',e=>e.preventDefault()); // pitkä painallus kaivaa, ei avaa valikkoa
 for(const t of ['gesturestart','gesturechange'])document.addEventListener(t,e=>e.preventDefault());
 window.addEventListener('keydown',e=>{if(document.getElementById('overlay').style.display!=='none')return;const k=e.key,st=S*.8;
   if(k==='ArrowLeft')camX-=st;else if(k==='ArrowRight')camX+=st;else if(k==='ArrowUp')camY-=st;else if(k==='ArrowDown')camY+=st;
@@ -2678,7 +2811,7 @@ function load(){try{const s=localStorage.getItem(KEY)||migrateV5();if(!s)return 
 // ====== Opastus: peli opettaa alun askel kerrallaan ======
 const TUT=[
   {tool:['ulos'],txt:'🪱 Madot saapuivat ja etsivät kotia! Valitse <b>🚪 Sisäänkäynti</b> ja napauta maata heti nurmen alta.',done:()=>countRooms('ulos')>0},
-  {tool:['kaiva'],txt:'Madot kiipeävät uuteen kotiinsa! Valitse <b>⛏️ Kaiva</b> ja kaiva käytävää sisäänkäynnin viereen, vaikka kolme ruutua.',done:()=>G.rooms.length>1||G.grid.reduce((a,row)=>a+row.filter(q=>q.t==='tun'&&!q.room).length,0)>=3},
+  {tool:['kaiva'],txt:'Madot kiipeävät uuteen kotiinsa! Valitse <b>⛏️ Kaiva</b> ja kaiva käytävää sisäänkäynnin viereen, vaikka kolme ruutua. Napauta ruutuja yksitellen, tai pidä sormea hetki pohjassa ja vedä.',done:()=>G.rooms.length>1||G.grid.reduce((a,row)=>a+row.filter(q=>q.t==='tun'&&!q.room).length,0)>=3},
   {tool:['keittio'],txt:'Rakenna <b>🍲 Keittiö</b> käytävän päälle tai sen viereen. Madoilla on vähän eväitä mukanaan.',done:()=>kitchens().length>0},
   {tool:['makuu'],txt:'Rakenna <b>🛏️ Makuuhuone</b>, niin madot saavat nukkua yönsä.',done:()=>G.rooms.some(r=>isBedT(r.type))},
   {tool:[],txt:'Puista putoaa lehtiä 🍃. Napauta nurmelle pudonnutta lehteä, niin mato hakee sen keittiöön.',done:()=>!!G.stats.leafIn||seasonI()===3},
@@ -2719,6 +2852,7 @@ function help(first){
   Rakenna madoille koti maan alle ja pidä ne tyytyväisinä ja turvassa!
   <ul>
   <li>👆 <b>Vedä sormella</b> (tai hiirellä) liikkuaksesi puutarhassa. Nipistä kahdella sormella tai paina 🔍 nähdäksesi lähempää tai kauempaa. 🏠 vie takaisin kotiin.</li>
+  <li>⛏️ Kun <b>Kaiva</b> on valittuna, pidä sormea hetki pohjassa käytävän kohdalla. Kun rengas muuttuu keltaiseksi, vetäminen kaivaa. Tavallinen veto siirtää karttaa.</li>
   <li>🌳 Metsän puista putoaa lehtiä. Madot käyvät hakemassa ne pinnalta ja vievät <b>keittiöön</b>. Napauttamalla lehteä pyydät matoa hakemaan sen heti.</li>
   <li>🍳 Keittiön kokkimato tekee lehdistä ruokaa 🍲 ja <b>multaa</b> 🟫. Nälkäiset madot käyvät syömässä.</li>
   <li>🧺 Keittiöön mahtuu vain 6 lehteä. <b>Ruokakomeroon</b> mahtuu 30 – kerää sinne lehtiä talven varalle, niin kokki voi tehdä multaa talvellakin.</li>
@@ -2793,9 +2927,10 @@ function step(dt){
 }
 function frame(now){
   let dt=Math.min(.1,(now-last)/1000);last=now;
-  if(!paused){for(let i=0;i<speed;i++)stepCA();computeFlood();shakeT=Math.max(0,shakeT-dt);}
+  if(!paused){caAcc=Math.min(caAcc+dt*CA_HZ,8);for(;caAcc>=1;caAcc--)for(let i=0;i<speed;i++)stepCA();computeFlood();shakeT=Math.max(0,shakeT-dt);}
   if(!paused){const sdt=dt*speed*PACE;const n=Math.ceil(sdt/.05);for(let i=0;i<n;i++)step(sdt/n);}
   else T+=dt*.3;
+  updateHold();updateDebris(dt);
   render();
   hudT-=dt;if(hudT<=0){hudT=.25;updateHUD();updateTut();rainSound();if(!selWorm&&infoLock<=0&&!document.getElementById('info').dataset.static){}}
   saveT+=dt;if(saveT>8){saveT=0;save();}
