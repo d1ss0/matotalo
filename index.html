@@ -2265,6 +2265,7 @@ function render(){
   for(const p of parts){ctx.globalAlpha=clamp(p.t*2,0,1);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,.045,0,7);ctx.fill();}ctx.globalAlpha=1;
   for(const k of rockets){ctx.strokeStyle='#ffd84d';ctx.lineWidth=.05;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(k.x,k.y);ctx.lineTo(k.x,k.y+.22);ctx.stroke();}
   drawTreasures();
+  drawHold();
   for(const f of floats){ctx.globalAlpha=clamp(f.t,0,1);ctx.font=`.24px 'Patrick Hand',cursive`;ctx.textAlign='center';ctx.lineWidth=.06;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.strokeText(f.txt,f.x,f.y);ctx.fillStyle=f.col;ctx.fillText(f.txt,f.x,f.y);ctx.textAlign='left';}ctx.globalAlpha=1;
   // otsikko kuin piirroksessa
   ctx.save();ctx.translate(CX-3.8,.15);ctx.rotate(-.02);ctx.font=`.36px 'Patrick Hand',cursive`;const tbw=ctx.measureText('MATOTALO').width;ctx.font=`.2px 'Patrick Hand',cursive`;const tbw2=ctx.measureText('– YHTEINEN').width;ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.roundRect(0,0,tbw+tbw2+.35,.52,.06);ctx.fill();ink(.03);ctx.stroke();
@@ -2326,7 +2327,7 @@ function checkUnlocks(){
 function toolInfo(){
   const t=TOOLS.find(x=>x.id===tool);
   if(tool==='katso')setInfo('<span class="t">👆 Valitse</span><br>Napauta matoa nähdäksesi, mitä se tekee ja tarvitsee. Napauta pinnalle pudonnutta lehteä 🍃, niin mato käy hakemassa sen.');
-  else if(tool==='kaiva')setInfo('<span class="t">⛏️ Kaiva</span> (multa 1 🟫, savi 2 🟫, syvämaa 3 🟫 / ruutu)<br>Napauta maata käytävän vieressä tai vedä sormella käytävästä eteenpäin. Karttaa siirrät kahdella sormella tai vetämällä taivaasta. Maasta löytyy aarteita – syvemmältä enemmän.');
+  else if(tool==='kaiva')setInfo('<span class="t">⛏️ Kaiva</span> (multa 1 🟫, savi 2 🟫, syvämaa 3 🟫 / ruutu)<br>Napauta maata käytävän vieressä – tai pidä sormea hetki pohjassa käytävän kohdalla ja vedä, niin kaivat monta ruutua kerralla. Maasta löytyy aarteita – syvemmältä enemmän.');
   else if(tool==='tikkaat')setInfo('<span class="t">🪜 Tikkaat</span> ('+LADDER_COST+' 🟫)<br>Päällekkäisten käytävien ja huoneiden välissä on lattia. Napauta lattiaa kohdasta, johon haluat tikkaat – madot kulkevat kerrosten väliä vain tikkaita pitkin. Napauta tikkaita uudelleen, jos haluat purkaa ne.');
   else if(tool==='paikkaa')setInfo('<span class="t">🧱 Korjaa</span><br>Napauta käytävää täyttääksesi sen mullalla (1 🟫) – myyrän käytävät (oranssit reunat) päästävät sadevettä sisään. Napauta rikkinäistä huonetta korjataksesi sen.');
   else if(tool==='purku')setInfo('<span class="t">🧹 Pura</span><br>Napauta huonetta purkaaksesi sen. Saat puolet mullasta takaisin.');
@@ -2549,7 +2550,16 @@ function digAt(r,c){
   else if(wellAt(r,c-1)||wellAt(r,c+1))toast('💦 Tämä käytävä on kaivon vieressä – kaivon vesi pääsee nyt valumaan sisään! Jos kaivat käytävän myös kaivon toiselle puolelle, kaivon yli syntyy silta. 🧱 Korjaa-työkalulla saat käytävän umpeen.');
   return true;
 }
-// Kaivaminen sormella vetämällä: veto alkaa käytävästä, kaivosta tai niiden viereisestä mullasta. Muualta alkava veto siirtää karttaa.
+// Kaivaminen vetämällä: ensin pidetään sormea hetki paikallaan käytävässä, kaivossa tai niiden viereisessä mullassa.
+// Tavallinen veto siirtää aina karttaa, joten päälle unohtunut kaivuutyökalu ei kaiva vahingossa.
+const DIG_HOLD=350; // ms
+function updateHold(){if(drag&&drag.dig&&!drag.armed&&!drag.moved&&performance.now()-drag.t0>=DIG_HOLD){drag.armed=true;sfx('plink');}}
+function drawHold(){ // rengas sormen ympärillä: täyttyy painalluksen aikana ja hehkuu, kun vetäminen kaivaa
+  if(!drag||!drag.dig||(drag.moved&&!drag.armed))return;
+  const {x,y}=drag.dig,k=clamp((performance.now()-drag.t0-120)/(DIG_HOLD-120),0,1);if(k<=0)return;
+  ctx.lineCap='round';ctx.lineWidth=.13;ctx.strokeStyle='rgba(46,23,10,.55)';ctx.beginPath();ctx.arc(x,y,.72,0,7);ctx.stroke();
+  ctx.lineWidth=.08;ctx.strokeStyle=drag.armed?'#ffe066':'#fff6e0';ctx.beginPath();ctx.arc(x,y,.72,-Math.PI/2,-Math.PI/2+Math.PI*2*k);ctx.stroke();
+}
 function digStrokeStart(x,y){
   const r=Math.floor(y-SKY),c=Math.floor(x);if(tool!=='kaiva'||G.over||!inB(r,c))return null;
   const t=G.grid[r][c].t,under=wellAt(r-1,c);
@@ -2652,18 +2662,18 @@ function drawPiles(){
 }
 const cvPos=e=>{const b=cv.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top};};
 cv.addEventListener('pointerdown',e=>{const p=cvPos(e);ptrs.set(e.pointerId,p);try{cv.setPointerCapture(e.pointerId)}catch(_){}
-  if(ptrs.size===1)drag={x:p.x,y:p.y,camX,camY,moved:false,t0:e.timeStamp,dig:e.button===0?digStrokeStart((p.x+camX)/S,(p.y+camY)/S):null};
+  if(ptrs.size===1)drag={x:p.x,y:p.y,camX,camY,moved:false,t0:performance.now(),armed:false,dig:e.button===0?digStrokeStart((p.x+camX)/S,(p.y+camY)/S):null};
   else if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),zoom,mx:(a.x+b.x)/2,my:(a.y+b.y)/2};drag=null;}
   e.preventDefault();});
 cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=cvPos(e);ptrs.set(e.pointerId,p);
   if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()],d=Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
     camX-=mx-pinch.mx;camY-=my-pinch.my;pinch.mx=mx;pinch.my=my;setZoom(pinch.zoom*d/pinch.d,mx,my);return;}
   if(!drag)return;const dx=p.x-drag.x,dy=p.y-drag.y;if(Math.abs(dx)>8||Math.abs(dy)>8)drag.moved=true;
-  if(drag.dig){if(drag.moved&&e.timeStamp-drag.t0>90)digStrokeTo(drag.dig,(p.x+camX)/S,(p.y+camY)/S);return;} // lyhyt viive: toinen sormi ehtii mukaan ennen kuin nipistys kaivaa
+  if(drag.armed){if(drag.moved)digStrokeTo(drag.dig,(p.x+camX)/S,(p.y+camY)/S);return;}
   if(drag.moved){camX=drag.camX-dx;camY=drag.camY-dy;clampCam();}});
 function ptrEnd(e,cancel){const p=ptrs.get(e.pointerId);ptrs.delete(e.pointerId);
   if(pinch){pinch=null;const rest=[...ptrs.values()][0];drag=rest?{x:rest.x,y:rest.y,camX,camY,moved:true}:null;return;}
-  if(drag&&drag.dig&&drag.moved&&!cancel&&p)digStrokeTo(drag.dig,(p.x+camX)/S,(p.y+camY)/S);
+  if(drag&&drag.armed&&drag.moved&&!cancel&&p)digStrokeTo(drag.dig,(p.x+camX)/S,(p.y+camY)/S);
   if(drag&&!drag.moved&&!cancel&&p&&!pinTap(p.x,p.y))tap(p.x+camX,p.y+camY);
   if(!ptrs.size)drag=null;}
 cv.addEventListener('pointerup',e=>ptrEnd(e,false));
@@ -2672,6 +2682,7 @@ cv.addEventListener('wheel',e=>{const p=cvPos(e);
   if(e.ctrlKey)setZoom(zoom*Math.exp(-e.deltaY*.01),p.x,p.y);
   else{camX+=e.deltaX+(e.shiftKey?e.deltaY:0);camY+=e.shiftKey?0:e.deltaY;clampCam();}
   e.preventDefault();},{passive:false});
+cv.addEventListener('contextmenu',e=>e.preventDefault()); // pitkä painallus kaivaa, ei avaa valikkoa
 for(const t of ['gesturestart','gesturechange'])document.addEventListener(t,e=>e.preventDefault());
 window.addEventListener('keydown',e=>{if(document.getElementById('overlay').style.display!=='none')return;const k=e.key,st=S*.8;
   if(k==='ArrowLeft')camX-=st;else if(k==='ArrowRight')camX+=st;else if(k==='ArrowUp')camY-=st;else if(k==='ArrowDown')camY+=st;
@@ -2800,7 +2811,7 @@ function load(){try{const s=localStorage.getItem(KEY)||migrateV5();if(!s)return 
 // ====== Opastus: peli opettaa alun askel kerrallaan ======
 const TUT=[
   {tool:['ulos'],txt:'🪱 Madot saapuivat ja etsivät kotia! Valitse <b>🚪 Sisäänkäynti</b> ja napauta maata heti nurmen alta.',done:()=>countRooms('ulos')>0},
-  {tool:['kaiva'],txt:'Madot kiipeävät uuteen kotiinsa! Valitse <b>⛏️ Kaiva</b> ja kaiva käytävää sisäänkäynnin viereen, vaikka kolme ruutua. Voit napauttaa tai vetää sormella.',done:()=>G.rooms.length>1||G.grid.reduce((a,row)=>a+row.filter(q=>q.t==='tun'&&!q.room).length,0)>=3},
+  {tool:['kaiva'],txt:'Madot kiipeävät uuteen kotiinsa! Valitse <b>⛏️ Kaiva</b> ja kaiva käytävää sisäänkäynnin viereen, vaikka kolme ruutua. Napauta ruutuja yksitellen, tai pidä sormea hetki pohjassa ja vedä.',done:()=>G.rooms.length>1||G.grid.reduce((a,row)=>a+row.filter(q=>q.t==='tun'&&!q.room).length,0)>=3},
   {tool:['keittio'],txt:'Rakenna <b>🍲 Keittiö</b> käytävän päälle tai sen viereen. Madoilla on vähän eväitä mukanaan.',done:()=>kitchens().length>0},
   {tool:['makuu'],txt:'Rakenna <b>🛏️ Makuuhuone</b>, niin madot saavat nukkua yönsä.',done:()=>G.rooms.some(r=>isBedT(r.type))},
   {tool:[],txt:'Puista putoaa lehtiä 🍃. Napauta nurmelle pudonnutta lehteä, niin mato hakee sen keittiöön.',done:()=>!!G.stats.leafIn||seasonI()===3},
@@ -2841,7 +2852,7 @@ function help(first){
   Rakenna madoille koti maan alle ja pidä ne tyytyväisinä ja turvassa!
   <ul>
   <li>👆 <b>Vedä sormella</b> (tai hiirellä) liikkuaksesi puutarhassa. Nipistä kahdella sormella tai paina 🔍 nähdäksesi lähempää tai kauempaa. 🏠 vie takaisin kotiin.</li>
-  <li>⛏️ Kun <b>Kaiva</b> on valittuna, käytävästä alkava veto kaivaa. Silloin karttaa siirretään kahdella sormella.</li>
+  <li>⛏️ Kun <b>Kaiva</b> on valittuna, pidä sormea hetki pohjassa käytävän kohdalla. Kun rengas muuttuu keltaiseksi, vetäminen kaivaa. Tavallinen veto siirtää karttaa.</li>
   <li>🌳 Metsän puista putoaa lehtiä. Madot käyvät hakemassa ne pinnalta ja vievät <b>keittiöön</b>. Napauttamalla lehteä pyydät matoa hakemaan sen heti.</li>
   <li>🍳 Keittiön kokkimato tekee lehdistä ruokaa 🍲 ja <b>multaa</b> 🟫. Nälkäiset madot käyvät syömässä.</li>
   <li>🧺 Keittiöön mahtuu vain 6 lehteä. <b>Ruokakomeroon</b> mahtuu 30 – kerää sinne lehtiä talven varalle, niin kokki voi tehdä multaa talvellakin.</li>
@@ -2919,7 +2930,7 @@ function frame(now){
   if(!paused){caAcc=Math.min(caAcc+dt*CA_HZ,8);for(;caAcc>=1;caAcc--)for(let i=0;i<speed;i++)stepCA();computeFlood();shakeT=Math.max(0,shakeT-dt);}
   if(!paused){const sdt=dt*speed*PACE;const n=Math.ceil(sdt/.05);for(let i=0;i<n;i++)step(sdt/n);}
   else T+=dt*.3;
-  updateDebris(dt);
+  updateHold();updateDebris(dt);
   render();
   hudT-=dt;if(hudT<=0){hudT=.25;updateHUD();updateTut();rainSound();if(!selWorm&&infoLock<=0&&!document.getElementById('info').dataset.static){}}
   saveT+=dt;if(saveT>8){saveT=0;save();}
