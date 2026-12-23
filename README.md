@@ -56,21 +56,44 @@ npm test
 ## Sisältö tällä hetkellä
 
 - 31 x 16 ruudun puutarha ja metsä, josta putoaa lehtiä, vapaa kamera (veto, nipistys, 🔍, 🏠)
+- Peli alkaa pinnalta: madot saapuvat, ja opastus neuvoo kahdeksan askelta (sisäänkäynti, käytävä, keittiö, makuuhuone, lehti, kaivo, kylpyhuone ja alakerta tikkaineen)
+- Ääniefektit WebAudiolla (ei äänitiedostoja), mykistys 🔊-napista
+
+### Kaivaminen ja syvyydet
+
 - Kaivaminen napauttamalla tai pitkällä painalluksella ja vedolla: maa lohkeaa paloiksi ja kasautuu, ja multa, savi ja syvämaa käyttäytyvät eri tavoin
+- Syvemmällä kaivaminen maksaa enemmän: multa 1 🟫, savi 2 🟫 (5. kerroksesta alkaen) ja syvämaa 3 🟫 (10. kerroksesta alkaen)
+- Savessa on kaksi kätkettyä kristalliluolaa ja lähellä pohjaa muinaisen matokaupungin rauniot
+- Tikkaat rakennetaan itse kerrosten väliin (Tikkaat-työkalu)
+- Sadevesi: sade täyttää pelaajan kaivamat kaivot, ja kaivoissa oleva fyysinen vesi on vesivarasto. Syvään kaivoon tihkuu hitaasti myös pohjavettä, ja käytävän voi viedä kaivon yli siltaa pitkin
+- Käytäviin valuneen veden voi kauhoa ämpärillä takaisin kaivoon
+
+### Huoneet ja rakennelmat
+
+- Koti: sisäänkäynti, keittiö, makuuhuone, kaivo, kylpyhuone, ruokakomero, vessa, lastenhuone
+- Hyvinvointi: lääkäri, olohuone, askarteluhuone, takkahuone, salainen huone, linnunpelätin
+- Osa rakennuksista avautuu matomäärän mukaan: linnunpelätin (5), hissi (8), suurkeittiö ja makuusali (15), suurvarasto (20), Multatorni (22), sienitarha (25), juhlasali (30)
+- Multatorni: viisikerroksinen torni nurmelle, johon ylimääräinen multa viedään. Sienitarha muuttaa multaa ruoaksi ilman lehtiä
+
+### Madot
+
+- Madoilla on viisi tarvetta: ruoka, kosteus, lepo, ilo ja terveys. Ne toimivat itse, mutta niitä voi pyytää hakemaan lehtiä tai kokkaamaan
+- Nälkäinen mato syö lehden raakana, jos valmista ruokaa ei ole
+- Vuoroja ei ole, madot nukkuvat yleensä yöllä
+- Lastenhuoneessa syntyy vauvoja, ja madot vanhenevat. Mato voi kuolla vanhuuteen, nälkään, kylmään tai petoihin, ja peli päättyy, jos kaikki madot kuolevat
+
+### Vuodenajat ja tapahtumat
+
 - Vuorokausi ja valaistus, neljä vuodenaikaa (2 pelipäivää / vuodenaika)
-- Tapahtumat: sade, kuivuus, rastas, myyrä
-- Huoneet: keittiö, ruokakomero, makuuhuone, kylpyhuone, lastenhuone, lääkäri, olohuone, askarteluhuone, takkahuone, salainen huone
+- Tapahtumat: sade, kuivuus, rastas, myyrä. Pedot ajetaan pois napauttamalla, ja myyrän rikkomat paikat korjataan Korjaa-työkalulla
 - Talvi: pakkasraja, suojasää ja ankarat talvet, lumikasat
 - Talvijuhla toisen talvipäivän iltana: pelaaja koristelee juhlahuoneen, tekee lumikasoista lumilyhtyjä ja kokkauttaa juhlaruokaa; juhlassa madot tanssivat ja taivasta napauttamalla saa ilotulituksen
-- Peli alkaa pinnalta: madot saapuvat, ja opastus neuvoo askel kerrallaan (portaat, käytävä, keittiö, makuuhuone, lehti, kaivo, kellari ja kylpyhuone)
-- Tikkaat rakennetaan itse kerrosten väliin (Tikkaat-työkalu); vuoroja ei ole, madot nukkuvat yleensä yöllä
-- Sadevesi: sade täyttää pelaajan kaivamat kaivot, ja kaivoissa oleva fyysinen vesi on vesivarasto
-- Isot rakennukset avautuvat matomäärän mukaan: hissi (8), suurkeittiö ja makuusali (15), suurvarasto (20), Multatorni (22), sienitarha (25), juhlasali (30)
-- Multatorni: viisikerroksinen torni nurmelle, johon ylimääräinen multa viedään. Sienitarha muuttaa multaa ruoaksi ilman lehtiä
-- Tehtäviä riittää 40 matoon asti
-- Ääniefektit WebAudiolla (ei äänitiedostoja), mykistys 🔊-napista
+
+### Aarteet ja tehtävät
+
+- Kaivaessa löytyy aarteita, jotka madot kantavat aarrekammioon. Niillä rakennetaan taulu (2 💰), kristallikruunu (5 💰) ja suihkulähde (8 💰)
+- Yläpalkin 📜 näyttää kolme tehtävää kerrallaan, ja palkintona saa aarteita. Matomäärätavoitteita on 40 matoon asti, ja kun valmiit tehtävät loppuvat, peli keksii uusia
 
 ## Seuraavaksi
 
-- Yhdyskunnan kasvu ja virstanpylväät
 - Lisää petoja ja viimeistelyä
