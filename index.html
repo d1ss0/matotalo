@@ -118,7 +118,7 @@ img.emo{height:1.15em;width:auto;vertical-align:-.25em}
   <span class="stat" id="stGoal" title="Seuraava uusi huone avautuu, kun talossa on asunut näin monta matoa">🔓 <b id="sGoal">0</b></span>
   <span class="stat clock" title="Vuorokausi"><b id="sAika">☀️</b><span id="sPaiva">Kevät</span><i class="dayb" id="sDayB"><s id="sDayM"></s></i></span>
   <span class="stat" id="stAarre" title="Aarteet – niillä rakennetaan hienoja juttuja" style="display:none">💰 <b id="sAarre">0</b></span>
-  <span class="stat" id="stJuhla" title="Talvijuhlan valmistelut" style="display:none;cursor:pointer">🎊 <b id="sJuhla">0/3</b></span>
+  <span class="stat" id="stJuhla" title="Juhlan valmistelut" style="display:none;cursor:pointer"><span id="icJuhla">🎊</span> <b id="sJuhla">0/3</b></span>
   <span class="stat" id="stDay" title="Montako päivää peliä on pelattu">📅 <b id="sDay">1</b></span>
   <span class="btns">
   <button class="hbtn" id="bSound" title="Äänet päälle tai pois">🔊</button>
@@ -167,10 +167,11 @@ const ROOMS={
   juhlasali:{name:'Juhlasali',ic:'🎪',w:3,cost:140,need:'ilo',wall:'#e9b7c9',desc:'Iso tanssisali, johon mahtuu kahdeksan matoa. Mitä useampi mato tanssii yhtä aikaa, sitä enemmän iloa kaikki saavat.',hint:'Napauta kolmen ruudun levyistä paikkaa käytävän vieressä.'},
   pelatin:{name:'Linnunpelätin',ic:'🧑‍🌾',cost:10,need:null,special:true,desc:'Pelätin pitää rastaan loitolla kolmen ruudun päähän kumpaankin suuntaan. Sen suojassa madot uskaltavat hakea lehtiä rastaankin aikana. Rakenna useampi, niin suojattu alue kasvaa.',hint:'Napauta nurmea tai taivasta kohdasta, johon haluat pelättimen. Purku 🧹-työkalulla palauttaa puolet mullasta.'},
   aarre:{name:'Aarrekammio',ic:'💰',cost:10,need:null,wall:'#f3d98b',desc:'Kaivaessa maan alta löytyy aarteita. Kun talossa on aarrekammio, madot kantavat aarteet tänne talteen. Aarteilla rakennetaan hienoja juttuja: tauluja, kristallikruunuja ja suihkulähteitä.'},
-  taulu:{name:'Taulu',ic:'🖼️',gem:2,special:true,desc:'Kaunis taulu huoneen seinälle. Madot ilahtuvat aina, kun ne ovat huoneessa.',hint:'Napauta huonetta, johon haluat taulun.'},
+  taulu:{name:'Taulu',ic:'🖼️',gem:2,special:true,desc:'Kaunis taulu huoneen seinälle. Madot viihtyvät huoneessa ja pysähtyvät välillä ihailemaan taulua 💛.',hint:'Napauta huonetta, johon haluat taulun.'},
   kruunu:{name:'Kristallikruunu',ic:'✨',gem:5,special:true,desc:'Kimalteleva kristallikruunu huoneen kattoon. Huone loistaa, ja madot ilahtuvat siellä paljon.',hint:'Napauta huonetta, johon haluat kruunun.'},
   suihku:{name:'Suihkulähde',ic:'⛲',gem:8,special:true,desc:'Suihkulähde nurmelle. Pinnalla lehtiä hakevat madot ilahtuvat sen lähellä. Talvella vesi jäätyy, ja keväällä suihku käynnistyy taas.',hint:'Napauta nurmea tai taivasta kohdasta, johon haluat suihkulähteen.'},
   juhla:{name:'Talvijuhla',ic:'🎊',cost:6,need:null,special:true,desc:'Koristele yksi huone talvijuhlaa varten. Juhlaa vietetään toisen talvipäivän iltana. Lumilyhdyt 🏮 ja juhlaruoka 🍲 tekevät juhlasta vielä hienomman.',hint:'Napauta talvella huonetta, jossa haluat juhlia. Koristeet voi siirtää toiseen huoneeseen ilmaiseksi.'},
+  juhannus:{name:'Juhannuskokko',ic:'🌼',cost:6,need:null,special:true,desc:'Juhannusta juhlitaan nurmella kokon ympärillä toisen kesäpäivän iltana. Kokkopuut 🪵, kukkaseppeleet 🌼 ja juhlaruoka 🍲 tekevät juhlasta hienomman, ja mitä hienompi juhla, sitä kauemmin juhlamieli 💛 kestää.',hint:'Napauta nurmea sisäänkäynnin läheltä. Kokon voi siirtää ilmaiseksi ennen juhlaa.'},
   salainen:{name:'Salainen huone',ic:'🗝️',cost:18,need:null,wall:'#4d3f5c',desc:'Turvapaikka: madot piiloutuvat tänne rastaan ja myyrän ajaksi. Mahtuu 4 matoa.'},
 };
 const NEEDS={ruoka:{ic:'🍃',n:'Ruoka'},kosteus:{ic:'💧',n:'Kosteus'},lepo:{ic:'💤',n:'Lepo'},ilo:{ic:'🎈',n:'Ilo'},terveys:{ic:'❤️',n:'Terveys'}};
@@ -226,6 +227,7 @@ const SFX={
   click:()=>tone(1150,.04,{type:'square',vol:.03}),
   bang:()=>{noise(.5,{vol:.3,freq:1800,slide:.15});[1319,1760,2349].forEach((f,i)=>tone(f,.3,{vol:.04,at:.05+i*.05}));},
   juhla:()=>{[659,784,880,784,659,587,659,0,587,659,784,659,587,494,523,0].forEach((f,i)=>{if(f)tone(f,.24,{type:'triangle',vol:.08,at:i*.25});if(i%2===0)tone(i%8<4?131:175,.18,{type:'triangle',vol:.09,at:i*.25});});},
+  juhannus:()=>{[523,659,784,880,784,659,698,587,698,659,523,0].forEach((f,i)=>{if(f)tone(f,.3,{type:'triangle',vol:.08,at:i*.33});tone(i%3?330:i%6?147:131,.2,{type:'triangle',vol:i%3?.04:.09,at:i*.33});});},
 };
 function sfx(name,min=.08){if(!SND.on||typeof window==='undefined')return;audioInit();const a=SND.ac;if(!a||a.state!=='running')return;
   const now=a.currentTime;if(SND.last[name]!==undefined&&now-SND.last[name]<min)return;SND.last[name]=now;try{SFX[name]();}catch(e){}}
@@ -406,8 +408,8 @@ const crows=()=>G.crows||(G.crows=[]);
 const safeX=x=>crows().some(c=>Math.abs(x-(c+.5))<=CROW_R); // pelättimen suojassa
 // Multatorni on kolme ruutua leveä: sen alle ei tehdä aukkoja eikä viereen muita pihan rakennuksia
 const towerAt=c=>!!G.torni&&Math.abs(G.torni.c-c)<=1,towerFl=()=>G.torni?G.torni.fl:0,towerDone=()=>towerFl()>=TORNI.length;
-const towerOK=c=>!G.torni&&c>=1&&c<COLS-1&&[c-1,c,c+1].every(q=>!openTop(q)&&!crows().includes(q)&&!fountains().includes(q)&&!G.rooms.some(r=>r.type==='ulos'&&(r.c===q||r.c+1===q)));
-const fountainOK=c=>c>=0&&c<COLS&&!towerAt(c)&&!openTop(c)&&!crows().some(cc=>Math.abs(cc-c)<2)&&!fountains().some(f=>Math.abs(f-c)<2);
+const towerOK=c=>!G.torni&&![c-1,c,c+1].some(kokkoAt)&&c>=1&&c<COLS-1&&[c-1,c,c+1].every(q=>!openTop(q)&&!crows().includes(q)&&!fountains().includes(q)&&!G.rooms.some(r=>r.type==='ulos'&&(r.c===q||r.c+1===q)));
+const fountainOK=c=>c>=0&&c<COLS&&!towerAt(c)&&!kokkoAt(c)&&!openTop(c)&&!crows().some(cc=>Math.abs(cc-c)<2)&&!fountains().some(f=>Math.abs(f-c)<2);
 const coveredSeg=(a,b)=>{const lo=Math.min(a,b),hi=Math.max(a,b);for(let x=lo;x<hi;x+=.25)if(!safeX(x))return false;return safeX(hi);};
 const birdThreat=()=>threat()&&G.ev.type==='rastas';
 function freeX(pref){let b=null,bd=1e9;for(let x=1;x<=COLS-1;x+=.5)if(!safeX(x)){const d=Math.abs(x-pref);if(d<bd){bd=d;b=x;}}return b;} // lähin kohta, jossa rastas voi olla
@@ -579,13 +581,16 @@ function tryFetch(w,forced,raw){
   if(!leaf){const cand=leaves.filter(l=>l.landed&&!l.dead&&!l.claim&&safeLeaf(l));if(!cand.length)return false;
     const ex=exits(),dist=l=>Math.min(...ex.map(e=>Math.abs(l.x-e.x)));
     cand.sort((a,b)=>(b.prio-a.prio)||(dist(a)-dist(b)));leaf=cand[0];}
-  // valitaan reitti, joka on kokonaisuutena lyhin: käytävät + hissi + kävely pinnalla
+  const p=routeOut(w,leaf.x,e=>!rb||coveredSeg(e.x,leaf.x));if(!p)return false;
+  leaf.claim=w.id;w.leaf=leaf;w.eatRaw=!!raw;think(w,raw?'😋':'🍃',2);go(w,p,'fetch');return true;
+}
+// reitti pinnalle kohtaan x; valitaan se, joka on kokonaisuutena lyhin: käytävät + hissi + kävely pinnalla
+function routeOut(w,x,ok=()=>true){
   let best=null;
-  for(const e of exits()){if(rb&&!coveredSeg(e.x,leaf.x))continue;const p=e.lift?route(w,(rr,cc)=>rr===0&&cc===SHAFT):route(w,(rr,cc)=>roomAt(rr,cc)===e.rm);if(!p)continue;
-    const cost=p.reduce((a,[rr,cc])=>a+(cc===SHAFT&&G.grid[rr][cc].t==='shaft'?.5:1),0)+Math.abs(leaf.x-e.x)+(e.lift?2:0);
+  for(const e of exits()){if(!ok(e))continue;const p=e.lift?route(w,(rr,cc)=>rr===0&&cc===SHAFT):route(w,(rr,cc)=>roomAt(rr,cc)===e.rm);if(!p)continue;
+    const cost=p.reduce((a,[rr,cc])=>a+(cc===SHAFT&&G.grid[rr][cc].t==='shaft'?.5:1),0)+Math.abs(x-e.x)+(e.lift?2:0);
     if(!best||cost<best.cost)best={p,cost};}
-  if(!best)return false;
-  leaf.claim=w.id;w.leaf=leaf;w.eatRaw=!!raw;think(w,raw?'😋':'🍃',2);go(w,best.p,'fetch');return true;
+  return best&&best.p;
 }
 // nälkäinen mato syö lehden raakana, jos valmista ruokaa ei ole: ravitsee vähemmän ja antaa vähemmän multaa kuin kokattu
 const RAW_FOOD=40,RAW_MULTA=2;
@@ -638,6 +643,9 @@ function arrive(w){
   w.state='idle';w.timer=.3+rnd()*.5;
   if(it==='hide'){if(rm&&rm.type==='salainen'&&threat()&&shelterCount(rm.id,w)<4){w.state='hide';w.room=rm.id;w.timer=0;}else w.timer=0;}
   else if(it==='juhla')joinFest(w);
+  else if(it==='juhannus'){if(!festOn()||threat())w.kokolle=false;
+    else if(r===0&&c===SHAFT){w.state='waitLift';w.liftFrom=0;w.liftTo=-1;w.afterLift=[];w.waitX=SHAFT+.5+(walk(0,SHAFT+1)?.55:walk(0,SHAFT-1)?-.55:0);think(w,'🛗',99);}
+    else if(rm&&rm.type==='ulos'&&!broken(rm)){w.state='surface';w.sphase='up';w.exitX=rm.c+1;w.thought=null;}}
   else if(it==='use'){if(rm&&rm.id===w.goalRoom&&rm.use<useCap(rm))startUse(w,rm);}
   else if(it==='sleep'){w.state='sleep';const bed=rm&&isBedT(rm.type);w.room=bed?rm.id:0;w.sleepRoom=w.room;w.useX=bed?rm.c+.35+rnd()*(RW(rm)-.7):w.x;}
   else if(it==='cook'){if(rm&&isKit(rm.type)&&(rm.cook===w.id||!rm.cook)){rm.cook=w.id;w.state='cook';w.room=rm.id;w.timer=3;w.shiftT=0;}}
@@ -725,7 +733,7 @@ function updateLift(dt){
 function liftArrive(row){
   let moved=false;
   for(const w of G.worms)if(w.state==='ride'&&w.liftTo===row){
-    if(row<0){w.intent=null;w.state='surface';w.exitX=SHAFT+.5;w.x=SHAFT+.5;w.y=SKY-.08;resetTrail(w);w.sphase=(w.leaf&&!w.leaf.dead&&!w.carry&&!inDanger(w))?'go':'back';if(w.sphase==='back'&&w.leaf&&!w.carry){w.leaf.claim=0;w.leaf=null;}moved=true;continue;}
+    if(row<0){w.intent=null;w.state='surface';w.exitX=SHAFT+.5;w.x=SHAFT+.5;w.y=SKY-.08;resetTrail(w);moved=true;if(kokolle(w))continue;w.sphase=(w.leaf&&!w.leaf.dead&&!w.carry&&!inDanger(w))?'go':'back';if(w.sphase==='back'&&w.leaf&&!w.carry){w.leaf.claim=0;w.leaf=null;}continue;}
     w.state='walk';w.x=SHAFT+.5+(rnd()-.5)*.1;w.y=SKY+row+FLOOR;resetTrail(w);w.path=[[row,SHAFT],...(w.afterLift||[])];w.afterLift=null;moved=true;}
   let riders=G.worms.filter(w=>w.state==='ride').length;
   for(const w of G.worms)if(w.state==='waitLift'&&w.liftFrom===row&&riders<LIFT_CAP){w.state='ride';riders++;w.thought=null;moved=true;}
@@ -747,12 +755,13 @@ function updateWorm(w,dt){
   if(w.state!=='faint'){
     const win=seasonI()===3;
     n.ruoka-=0.75*k*(win?.6:1)*dt;
-    let kd=win?.2:.5;if(ev==='kuivuus')kd*=3.2*.75;if(ev==='sade')kd=-2.5;if(w.state==='surface'&&ev!=='sade')kd*=2;
+    let kd=win?.2:.5;if(ev==='kuivuus')kd*=3.2*.75;if(ev==='sade')kd=-2.5;if(w.state==='surface'&&ev!=='sade'&&!feasting(w))kd*=2;
     n.kosteus-=kd*k*dt;
     if(sleeping)n.lepo+=(w.room?10:4)*dt;
     else if(w.state==='use'&&isBedT(roomById(w.room)?.type))n.lepo+=12*dt;
     else n.lepo-=(w.state==='cook'?0.4:0.28)*k*dt;
-    n.ilo-=(w.state==='cook'?0.15:0.3)*k*(1-.05*towerFl())*dt;
+    n.ilo-=(w.state==='cook'?0.15:0.3)*k*(1-.05*towerFl())*(mieli(w)?0:1)*dt; // juhlamielellä ilo ei kulu itsestään
+    if(mieli(w)&&!sleeping&&!w.thought&&rnd()<dt*.02)think(w,'💛',1.8);
     const [r,c0]=wCell(w);
     {const dr=roomAt(r,c0);if(dr&&dr.deco&&w.state!=='surface'){if(dr.deco.taulu)n.ilo+=.35*dt;if(dr.deco.kruunu)n.ilo+=.7*dt;}
      if(w.state==='surface'&&fountains().some(f=>Math.abs(w.x-(f+.5))<2.5)){n.ilo+=1.5*dt;if(!w.thought&&rnd()<dt*.15)think(w,'😊',1.5);}}
@@ -784,7 +793,7 @@ function updateWorm(w,dt){
     if(w.state==='use'){const rm=roomById(w.room);if(rm)rm.use=Math.max(0,rm.use-1);}
     for(const kk of kitchens())if(kk.cook===w.id)kk.cook=0;
     w.state='faint';w.timer=8;w.path=[];w.room=0;w.intent=null;think(w,'😵',8);}
-  switch(w.state){
+  if(!admire(w,dt))switch(w.state){
     case 'faint':w.timer-=dt;if(w.timer<=0){n.terveys=35;n.kosteus=Math.max(n.kosteus,35);n.ilo=Math.max(0,n.ilo-20);w.state='idle';w.timer=.5;}break;
     case 'idle':w.timer-=dt;if(w.timer<=0)decide(w);break;
     case 'hide':w.timer-=dt;if(!threat()){w.state='idle';w.room=0;w.timer=.5;}
@@ -813,13 +822,14 @@ function updateWorm(w,dt){
       if(w.stun>0){w.stun-=dt;break;} // rastaan nokkaisu tainnuttaa hetkeksi
       const ex=w.exitX||SHAFT+.5,lifty=Math.abs(ex-SHAFT-.5)<.01,sy=SKY-.08,sp=dt*(w.baby?.85:1.1)*(insp(w)?1.3:1);
       // uloskäytävässä kiivetään ensin tikkaiden kohdalle ja sitten ylös
-      const climb=(ty,k)=>Math.abs(w.x-ex)>.02?moveToward(w,ex,w.y,k):moveToward(w,ex,ty,k);
+      const climb=(ty,k)=>Math.abs(w.x-ex)>.02?(moveToward(w,ex,w.y,k),false):moveToward(w,ex,ty,k); // vasta perillä ylhäällä tai alhaalla = true
       if(w.sphase==='arrive'){if(moveToward(w,w.campX,sy,sp*1.2)){w.sphase='camp';w.timer=1+rnd()*2;think(w,'🏠?',3);}}
       else if(w.sphase==='camp'){ // ei kotia: odotellaan nurmikolla
         if(exits().length){w.sphase='back';w.backX=0;think(w,'😊',1.5);break;}
         w.timer-=dt;if(w.timer<=0){w.timer=2+rnd()*4;w.campX=clamp(CX+.5+(rnd()-.5)*5,.6,COLS-.6);if(rnd()<.3)think(w,'🏠?',2.5);}
         moveToward(w,w.campX,sy,sp*.45);}
-      else if(w.sphase==='up'){if(climb(sy,sp*1.3)){w.sphase=(w.leaf&&!w.leaf.dead&&!w.carry&&!inDanger(w))?'go':'back';if(w.sphase==='go')sfx('pop',.3);}}
+      else if(w.sphase==='up'){if(climb(sy,sp*1.3)){if(kokolle(w))break;w.sphase=(w.leaf&&!w.leaf.dead&&!w.carry&&!inDanger(w))?'go':'back';if(w.sphase==='go')sfx('pop',.3);}}
+      else if(w.sphase==='juhla')festKokko(w,dt,sy,sp);
       else if(w.sphase==='go'){const l=w.leaf;if(!l||l.dead||inDanger(w)||(birdThreat()&&!coveredSeg(w.x,l.x))){w.sphase='back';break;}
         if(moveToward(w,l.x,sy,sp)){l.dead=true;sfx('pop',.15);w.leaf=null;w.sphase='back';if(w.eatRaw){w.eatRaw=false;eatRaw(w);}else{w.carry=true;w.carryN=l.n||1;w.fromStore=false;think(w,'😊',1.2);}}}
       else if(w.sphase==='back'){if(!w.backX){const e=nearestExit(w.x);if(!e){w.sphase='camp';w.campX=w.x;w.timer=1;if(w.leaf&&!w.carry){w.leaf.claim=0;w.leaf=null;}break;}w.backX=e.x;}
@@ -841,7 +851,7 @@ function updateWorm(w,dt){
         // hissin vuoro: odotetaan kuilun vieressä
         let j=0;while(j+1<w.path.length&&w.path[j+1][1]===SHAFT&&G.grid[w.path[j+1][0]][SHAFT].t==='shaft')j++;
         w.liftFrom=cr;w.liftTo=w.path[j][0];w.afterLift=w.path.slice(j+1);w.path=[];w.state='waitLift';
-        if(w.intent==='fetch'&&w.liftTo===0&&!w.afterLift.length)w.liftTo=-1;
+        if((w.intent==='fetch'||w.intent==='juhannus')&&w.liftTo===0&&!w.afterLift.length)w.liftTo=-1;
         const sides=[-1,1].filter(sd=>walk(cr,SHAFT+sd));const prefer=(w.trail[8]&&w.trail[8].x<SHAFT+.5)?-1:1;
         const side=sides.includes(prefer)?prefer:(sides[0]||0);
         w.waitX=SHAFT+.5+side*(.5+((w.id*13)%4)*.09);think(w,'🛗',99);
@@ -875,6 +885,18 @@ function tailPts(w,ds){ // pisteet madon kulkemalla reitillä annettujen matkoje
 function smoothPts(P,n){const o=[];for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],d=P[Math.min(P.length-1,i+2)];
   for(let k=0;k<n;k++){const t=k/n,f=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t);o.push([f(0),f(1)]);}}
   o.push(P[P.length-1]);return o;}
+// Koristeen ihailu: mato pysähtyy huoneessa taulun tai kruunun eteen ja saa siitä kerralla selvästi iloa
+const DECO_ILO={taulu:6,kruunu:12},DECO_WAIT=60;
+function admire(w,dt){
+  if(w.state!=='idle'&&w.state!=='walk'){w.ihT=0;return false;}
+  const [r,c]=wCell(w),rm=roomAt(r,c),n=w.needs;
+  if(!rm||!rm.deco||threat()||broken(rm)||flooded(r)){w.ihT=0;return false;}
+  if(w.ihT>0){w.ihT-=dt;if(w.ihT>0)return true;
+    n.ilo=Math.min(100,n.ilo+DECO_ILO[w.ihK]);sfx('sparkle',.5);floats.push({x:w.x,y:w.y-.6,txt:w.ihK==='kruunu'?'Miten kimaltaa! 💛':'Kaunis taulu! 💛',t:1.6,col:'#b8860b'});return false;}
+  if(w.thought||w.fv||w.cold||n.ilo>95||(w.ihNext||0)>G.time||(w.wc||0)>85||['hide','juhla','juhannus'].includes(w.intent)||Math.min(n.ruoka,n.kosteus,n.lepo,n.terveys)<20)return false;
+  if(Math.abs(w.y-(SKY+r+FLOOR))>.02||rnd()>dt*1.5)return false;
+  w.ihK=rm.deco.kruunu&&(!rm.deco.taulu||rnd()<.5)?'kruunu':'taulu';w.ihNext=G.time+DECO_WAIT;w.ihT=1.8;think(w,ROOMS[w.ihK].ic,1.8);return true;
+}
 function moveToward(w,tx,ty,step){
   const dx=tx-w.x,dy=ty-w.y,d=Math.hypot(dx,dy);
   if(d<=step||d<.01){w.x=tx;w.y=ty;return true;}
@@ -915,7 +937,7 @@ function activateEvent(){
     const ec=left?Math.max(0,cl-2):Math.min(COLS-1,ch+2);
     // 1) matojen omaa koloa pitkin, 2) maan alta sivusta jos talo on aivan laidassa, 3) muuten nurmea pitkin ja oma kolo
     const stairs=G.rooms.filter(r=>r.type==='ulos'&&!broken(r)).sort((a,b)=>left?a.c-b.c:b.c-a.c)[0];
-    const diveOK=c=>inB(1,c)&&G.grid[0][c].t==='soil'&&!wellAt(1,c-1)&&!wellAt(1,c+1)&&(q=>q.t!=='rock'&&q.t!=='shaft'&&q.t!=='well'&&!q.room)(G.grid[1][c]);
+    const diveOK=c=>inB(1,c)&&!kokkoAt(c)&&G.grid[0][c].t==='soil'&&!wellAt(1,c-1)&&!wellAt(1,c+1)&&(q=>q.t!=='rock'&&q.t!=='shaft'&&q.t!=='well'&&!q.room)(G.grid[1][c]);
     const ks=[0,left?-1:1,left?1:-1,left?-2:2,left?2:-2,left?-3:3,left?3:-3];
     let dive=-1;for(const k of ks){if(roofHole(ec+k)){dive=ec+k;break;}} // vanha oma reikä kelpaa, jos sitä ei ole korjattu
     if(dive<0)for(const k of ks){if(diveOK(ec+k)){dive=ec+k;break;}}
@@ -1090,20 +1112,32 @@ function updateEvents(dt){
 const FEST_START=DAY+SEASONS[3].dl-10,FEST_LAST=285,FEST_DUR=50,FEST_LAMPS=3,FEST_LAMPS_MAX=6; // ajat pelisekunteja talven alusta; juhla alkaa toisen päivän iltahämärässä
 let rockets=[];
 const festYear=()=>Math.floor(G.time/SLEN/4);
-const fest=()=>seasonI()===3&&G.juhla&&G.juhla.v===festYear()?G.juhla:null; // vain kuluvan talven juhla
+const kesa=()=>seasonI()===1,festV=()=>kesa()?'k'+festYear():festYear(); // juhannus ja talvijuhla erottuvat tunnuksesta
+const fest=()=>{const f=kesa()?G.juhannus:seasonI()===3?G.juhla:null;return f&&f.v===festV()?f:null;}; // vain kuluvan vuodenajan juhla
 const festOn=()=>{const f=fest();return !!f&&f.phase==='juhla';},festPrep=()=>{const f=fest();return !!f&&f.phase==='valmistelu';};
 const festRoom=f=>f&&f.room?roomById(f.room):null;
 const festRoomOK=rm=>!!rm&&!broken(rm)&&!['ulos','wc','salainen'].includes(rm.type);
 const festMeals=f=>Math.max(0,st('cookTot')-f.cook0);
-function festSteps(f){return[
+function festSteps(f){return(f===G.juhannus?[
+  {ic:'🔥',t:'Valitse kokolle paikka nurmelta (💛 Hyvinvointi → 🌼 Juhannuskokko)',n:f.place>=0?1:0,goal:1},
+  {ic:'🪵',t:'Kerää kokkopuita: napauta oksia nurmelta',n:f.puu,goal:KOKKO_PUU},
+  {ic:'🌼',t:'Tee kukkaseppeleitä: napauta kukkakimppuja nurmelta',n:f.kukka,goal:KOKKO_KUKKA},
+  {id:'ruoka',ic:'🍲',t:'Kokatkaa juhlaruokaa kesän aikana (🍳 Kokkaa)',n:festMeals(f),goal:f.meals}]:[
   {ic:'🎊',t:'Koristele juhlahuone (💛 Hyvinvointi → 🎊 Talvijuhla)',n:festRoom(f)?1:0,goal:1},
   {ic:'🏮',t:'Tee lumilyhtyjä: napauta pinnan lumikasoja',n:f.lamps.length,goal:FEST_LAMPS},
-  {ic:'🍲',t:'Kokatkaa juhlaruokaa talven aikana (🍳 Kokkaa)',n:festMeals(f),goal:f.meals}].map(q=>({...q,ok:q.n>=q.goal}));}
+  {id:'ruoka',ic:'🍲',t:'Kokatkaa juhlaruokaa talven aikana (🍳 Kokkaa)',n:festMeals(f),goal:f.meals}]).map(q=>({...q,ok:q.n>=q.goal}));}
+// Mitä paremmin juhla on valmisteltu, sitä kauemmin juhlijoiden juhlamieli kestää. Pisteet: juhla itse ja jokainen valmis lisävalmistelu.
+const festScore=f=>1+festSteps(f).slice(1).filter(q=>q.ok).length;
+const festMood=f=>{const v=festScore(f);return v>=festSteps(f).length?2:v/2;}; // pelipäiviä
+const moodTxt=d=>({.5:'puoli päivää',1:'yhden päivän',1.5:'puolitoista päivää',2:'kaksi päivää'})[d];
+const mieli=w=>(w.mieliT||0)>G.time;
+const feasting=w=>w.state==='juhla'||(w.state==='surface'&&w.sphase==='juhla');
 function festCard(){
   const f=fest();if(!f||f.phase==='ohi')return '';
   const when=f.phase==='juhla'?'Juhlat ovat käynnissä! Napauta taivasta, niin ilotulitus alkaa.':seasonT()<DAY?'Juhla on huomenna illalla.':'Juhla on tänä iltana!';
-  return `<div class="qrow"><span class="qrew">🎁 1–3 💰</span>🎊 <b>Talvijuhla</b><br><small>${when} Juhlahuone tarvitaan, muut valmistelut tekevät juhlasta hienomman.</small>${festSteps(f).map(q=>`<br><small>${q.ok?'✅':q.ic} ${q.t}: ${Math.min(q.n,q.goal)} / ${q.goal}</small>`).join('')}</div>`;}
-function festProgress(f){const k=festSteps(f).filter(q=>q.ok).length;if(k>(f.seen||0)){f.seen=k;sfx('chime',.5);if(k===3)showBanner('🎊 Talvijuhlan valmistelut ovat valmiit!','good',5);}}
+  const ks=kesa(),steps=festSteps(f);
+  return `<div class="qrow"><span class="qrew">🎁 1–${steps.length} 💰 + 💛</span>${ks?'🌼 <b>Juhannus</b>':'🎊 <b>Talvijuhla</b>'}<br><small>${when} ${ks?'Kokko':'Juhlahuone'} tarvitaan, muut valmistelut tekevät juhlasta hienomman.</small>${steps.map(q=>`<br><small>${q.ok?'✅':q.ic} ${q.t}: ${Math.min(q.n,q.goal)} / ${q.goal}</small>`).join('')}<br><small>💛 Näillä valmisteluilla juhlamieli kestää <b>${moodTxt(festMood(f))}</b>.</small></div>`;}
+function festProgress(f){const k=festSteps(f).filter(q=>q.ok).length;if(k>(f.seen||0)){f.seen=k;sfx('chime',.5);if(k===festSteps(f).length)showBanner(kesa()?'🌼 Juhannuksen valmistelut ovat valmiit!':'🎊 Talvijuhlan valmistelut ovat valmiit!','good',5);}}
 // lyhdyn paikka lumikasan kohdalta; aukon päältä siirrytään viereen. null = lyhtyä ei nyt tehdä
 function festLampX(x){const f=fest();if(!festPrep()||f.lamps.length>=FEST_LAMPS_MAX)return null;
   for(const d of [0,-1,1,-2,2]){const q=x+d;if(q>.5&&q<COLS-.5&&!openTop(Math.floor(q))&&!towerAt(Math.floor(q))&&!f.lamps.some(l=>Math.abs(l-q)<.7))return q;}return null;}
@@ -1115,54 +1149,141 @@ function festRange(rm){let a=rm.c,b=rm.c+RW(rm)-1;if(G.worms.length>6){
 const festX=rm=>{const [a,b]=festRange(rm);return a+.3+rnd()*(b-a+.4);};
 const festFit=(w,lo)=>{const n=w.needs;return n.ruoka>lo&&n.kosteus>lo&&n.terveys>lo+5&&n.lepo>lo-8;};
 function tryFest(w){
-  if(!festOn()||threat())return false;const rm=festRoom(fest());if(!festRoomOK(rm)||flooded(rm.r)||!festFit(w,22))return false;
+  if(!festOn()||threat())return false;if(kesa())return tryKokko(w);const rm=festRoom(fest());if(!festRoomOK(rm)||flooded(rm.r)||!festFit(w,22))return false;
   const [a,b]=festRange(rm),p=route(w,(rr,cc)=>rr===rm.r&&cc>=a&&cc<=b);if(!p)return false;
   if(p.length)think(w,'🎊',2);go(w,p,'juhla',rm.id);return true;}
 function joinFest(w){
   const f=fest(),rm=festRoom(f);if(!festOn()||!festRoomOK(rm)||wCell(w)[0]!==rm.r)return;
   w.state='juhla';w.room=rm.id;w.useX=festX(rm);w.hopT=0;
-  if(w.festV!==f.v){w.festV=f.v;f.guests=(f.guests||0)+1;if(festSteps(f)[2].ok){w.needs.ruoka=Math.min(100,w.needs.ruoka+25);think(w,'😋',2);}}}
+  festGuest(w,f);}
+function festGuest(w,f){if(w.festV===f.v)return;w.festV=f.v;f.guests=(f.guests||0)+1;
+  if(festSteps(f).find(q=>q.id==='ruoka').ok){w.needs.ruoka=Math.min(100,w.needs.ruoka+25);think(w,'😋',2);}}
 function festWorm(w,dt){
   const rm=festRoom(fest());
   if(!festOn()||!festRoomOK(rm)||flooded(rm.r)||threat()||!festFit(w,12)){w.state='idle';w.room=0;w.timer=rnd()*1.5;return;}
+  festDance(w,dt);moveToward(w,w.useX,SKY+rm.r+FLOOR,dt*.7);if(rnd()<dt*.6)w.useX=festX(rm);}
+function festDance(w,dt){
   w.needs.ilo=Math.min(100,w.needs.ilo+2.5*dt);
   w.wc=Math.min(w.wc||0,64); // hätä ei keskeytä juhlia eikä purkaudu sotkuna niiden päätteeksi
-  moveToward(w,w.useX,SKY+rm.r+FLOOR,dt*.7);if(rnd()<dt*.6)w.useX=festX(rm);
   w.hopT-=dt;if(w.hopT<=0){w.hopT=.5+rnd()*.4;w.sqv=(w.sqv||0)+2.2;} // tanssi: litistys ja hyppy
   if(rnd()<dt*.18)floats.push({x:w.x,y:w.y-.6,txt:rnd()<.5?'🎵':'🎶',t:1.3,col:'#7a4fb5'});}
+// ====== Juhannus: kokko nurmella ======
+const JUHANNUS_START=280,JUHANNUS_LAST=310,KOKKO_PUU=5,KOKKO_KUKKA=3; // ajat pelisekunteja kesän alusta
+const kokkoAt=c=>{const f=kesa()&&fest();return !!f&&f.place>=0&&Math.abs(f.place-c)<=1;};
+const kokkoOK=c=>c>=1&&c<COLS-1&&[c-1,c,c+1].every(q=>!openTop(q)&&!towerAt(q))&&![...crows(),...fountains()].some(q=>Math.abs(q-c)<2)&&!TREES.some(x=>Math.abs(x-c-.5)<1.6)&&!exits().some(e=>Math.abs(e.x-c-.5)<1.5);
+const kokkoX=w=>{const f=fest(),side=(w.x<f.place+.5?-1:1)*(rnd()<.12?-1:1),R=2+Math.min(2.5,G.worms.length*.06);let x=0;for(let k=0;k<12;k++){x=f.place+.5+(k<8?side:-side)*(.95+rnd()*(R-.95));if(x>.4&&x<COLS-.4&&!openTop(Math.floor(x)))break;}return clamp(x,.4,COLS-.4);};
+function tryKokko(w){
+  if(!festFit(w,22))return false;const p=routeOut(w,fest().place+.5);if(!p)return false;
+  think(w,'🌼',2);w.kokolle=true;go(w,p,'juhannus');return true;}
+function kokolle(w){ // pinnalle noussut juhlija lähtee kokolle eikä lehtien hakuun
+  if(!w.kokolle)return false;w.kokolle=false;if(!kesa()||!festOn()||threat())return false;joinKokko(w);return true;}
+function joinKokko(w){if(w.leaf&&!w.carry){w.leaf.claim=0;w.leaf=null;}w.eatRaw=false;w.sphase='juhla';w.backX=0;w.useX=kokkoX(w);w.hopT=0;festGuest(w,fest());}
+function festKokko(w,dt,sy,sp){
+  if(!kesa()||!festOn()||threat()||!festFit(w,12)){w.sphase='back';w.backX=0;return;}
+  festDance(w,dt);const far=Math.abs(w.useX-w.x)>2.5;moveToward(w,w.useX,sy,sp*(far?1.1:.6));if(!far&&rnd()<dt*.6)w.useX=kokkoX(w);}
+// oksat ja kukkakimput ilmestyvät nurmelle, ja pelaaja kerää ne napauttamalla
+const itemOK=x=>{const c=Math.floor(x);return x>.6&&x<COLS-.6&&!openTop(c)&&!towerAt(c)&&!kokkoAt(c)&&![...crows(),...fountains()].includes(c);};
+function kokkoItems(f,dt){
+  f.items=f.items.filter(q=>itemOK(q.x));f.itemT-=dt;if(f.itemT>0)return;f.itemT=8+rnd()*6;
+  const lack=k=>f[k]+f.items.filter(q=>q.k===k).length<(k==='puu'?KOKKO_PUU:KOKKO_KUKKA),ks=['puu','puu','kukka'].filter(lack);if(!ks.length)return;
+  const k=ks[Math.floor(rnd()*ks.length)];
+  for(let i=0;i<12;i++){const x=k==='puu'?TREES[Math.floor(rnd()*TREES.length)]+(rnd()-.5)*3.4:CX+.5+(rnd()-.5)*20;
+    if(itemOK(x)&&!f.items.some(q=>Math.abs(q.x-x)<1)&&!leaves.some(l=>l.landed&&Math.abs(l.x-x)<.6)){f.items.push({k,x});return;}}}
+function kokkoTap(x,y){ // true, jos napautus osui oksaan tai kukkiin
+  if(!kesa()||!festPrep())return false;const f=fest(),q=f.items.find(q=>Math.hypot(x-q.x,y-(SKY-.25))<.55);
+  if(!q||leaves.some(l=>l.landed&&!l.dead&&Math.hypot(x-l.x,y-l.y)<Math.hypot(x-q.x,y-(SKY-.25))))return false;
+  f.items.splice(f.items.indexOf(q),1);f[q.k]++;const puu=q.k==='puu',goal=puu?KOKKO_PUU:KOKKO_KUKKA;sfx('sparkle');
+  floats.push({x:q.x,y:SKY-.8,txt:puu?'Kokkopuu! 🪵':'Seppele! 🌼',t:1.8,col:puu?'#8a5a2b':'#a2308f'});
+  for(let i=0;i<10;i++)parts.push({x:q.x+(rnd()-.5)*.4,y:SKY-.3,vx:(rnd()-.5)*2.5,vy:-rnd()*2.5,t:.7,col:puu?['#a0683a','#c9a070','#7fd14e'][i%3]:['#fff','#f7a8d0','#ffe27a'][i%3]});
+  toast(puu?`<span class="t">🪵 Kokkopuita ${f.puu} / ${goal}</span><br>`+(f.puu<goal?'Mitä enemmän puita, sitä isompi juhannuskokko. Oksia putoaa puiden alle vähän väliä.':'Nyt puita riittää komeaan kokkoon!'):`<span class="t">🌼 Kukkaseppeleitä ${f.kukka} / ${goal}</span><br>`+(f.kukka<goal?'Madot saavat seppeleet päähänsä juhannuksena. Uusia kukkakimppuja kasvaa nurmelle vähän väliä.':'Nyt seppeleitä riittää kaikille juhlijoille!'));
+  return true;}
+function kokkoPlace(r,c){
+  const f=fest(),cost=ROOMS.juhannus.cost;
+  if(!festPrep()){toast('🌼 Kokko rakennetaan kesällä ennen juhannusiltaa.');return;}
+  if(r>0||c<0||c>=COLS){toast('🌼 Kokko rakennetaan nurmelle – napauta nurmea tai taivasta.');return;}
+  if(f.place===c){toast('🌼 Kokko on jo tässä.');return;}
+  const old=f.place;f.place=-1;const ok=kokkoOK(c);f.place=old; // oma vanha paikka ei ole siirron tiellä
+  if(!ok){toast('🌼 Kokko tarvitsee kolme ruutua vapaata nurmea. Sen vieressä ei saa olla puuta, sisäänkäyntiä, kaivoa tai muuta rakennelmaa.');return;}
+  if(!f.paid&&G.multa<cost){toast(`Multa ei riitä (${cost} 🟫).`);return;}
+  if(!f.paid){G.multa-=cost;f.paid=true;}
+  f.place=c;sfx('build');floats.push({x:c+.5,y:SKY-1.2,txt:'Juhannuskokko! 🔥',t:1.6,col:'#b8650b'});
+  for(let i=0;i<14;i++)parts.push({x:c+.5,y:SKY-.4,vx:(rnd()-.5)*3,vy:-rnd()*2.5,t:.8,col:['#a0683a','#ffd84d','#7fd14e'][i%3]});
+  toast('<span class="t">🌼 Kokon paikka on valittu</span><br>Kokko sytytetään toisen kesäpäivän iltana. Kerää sitä ennen oksia 🪵 ja kukkakimppuja 🌼 nurmelta ja kokatkaa juhlaruokaa 🍲.'+(exits().length?'':' Madot tarvitsevat myös 🚪 sisäänkäynnin päästäkseen nurmelle.'));}
+function drawKokko(){
+  if(tool==='juhannus'&&kesa()&&festPrep()){const f=fest(),old=f.place;f.place=-1;ctx.save();ctx.setLineDash([.08,.08]);ctx.strokeStyle='#fffbe0';ctx.lineWidth=.045;
+    for(let c=0;c<COLS;c++)if(c!==old&&kokkoOK(c)){ctx.beginPath();ctx.roundRect(c+.12,SKY-.95,.76,.85,.2);ctx.stroke();}ctx.restore();f.place=old;}
+  const f=kesa()?fest():null;if(!f)return;
+  if(f.phase==='valmistelu')for(const q of f.items){const x=q.x,y=SKY-.1,tw=.5+.5*Math.sin(T*4+x*3);ctx.save();ctx.translate(x,y);
+    if(q.k==='puu'){for(const [x0,y0,x1,y1] of [[-.36,-.06,.3,-.16],[-.24,-.2,.36,-.05],[.02,-.13,.16,-.32]])for(const [w,col] of [[.11,INK],[.07,'#a0683a']]){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();}
+      ctx.fillStyle='#7fd14e';ctx.beginPath();ctx.ellipse(.22,-.36,.09,.045,-.6,0,7);ctx.fill();ink(.016);ctx.stroke();}
+    else for(const [i,dx,h] of [[0,-.2,.3],[1,.2,.32],[2,-.07,.44],[3,.1,.4],[4,0,.27]]){const sw=Math.sin(T*1.6+x+i)*.015;ink(.025,'#3f8f2e');ctx.beginPath();ctx.moveTo(dx*.3,0);ctx.quadraticCurveTo(dx*.5,-h*.5,dx+sw,-h);ctx.stroke();
+      ctx.fillStyle=['#ffffff','#f7a8d0','#ffffff','#b9a5f5','#ffe27a'][i];for(let k=0;k<6;k++){const a=k/6*Math.PI*2+i;ctx.beginPath();ctx.arc(dx+sw+Math.cos(a)*.062,-h+Math.sin(a)*.062,.042,0,7);ctx.fill();ink(.008,'rgba(60,40,60,.5)');ctx.stroke();}
+      ctx.fillStyle='#f0a020';ctx.beginPath();ctx.arc(dx+sw,-h,.04,0,7);ctx.fill();}
+    ctx.globalAlpha=.4+.4*tw;ctx.beginPath();ctx.arc(0,-.2,.46,0,7);ctx.strokeStyle='#fff6c8';ctx.lineWidth=.025;ctx.stroke();ctx.restore();}
+  if(f.place<0)return;
+  const x=f.place+.5,y=SKY-.07,on=f.phase==='juhla',out=f.phase==='ohi'&&!!f.lit,n=3+Math.min(KOKKO_PUU,f.puu),h=(.42+.07*Math.min(KOKKO_PUU,f.puu))*(out?.5:1),k=h/.77;
+  ctx.save();ctx.translate(x,y);
+  for(let i=0;i<n;i++){const u=n>1?i/(n-1)*2-1:0,bx=u*.42*(.6+.4*k),tx=-u*.1,hh=h*(1-.12*Math.abs(u));
+    for(const [w,col] of [[.12,INK],[.08,out?'#3a302c':['#a0683a','#8a5630','#b57a48'][i%3]]]){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(bx,0);ctx.lineTo(tx,-hh);ctx.stroke();}}
+  if(on){const fl=Math.min(1,(FEST_DUR-f.t)/4+.3)*Math.min(1,f.t/5+.45);lights.push({x,y:y-.4,r:2.2+k,a:.95});
+    const g=ctx.createRadialGradient(0,-.4,.05,0,-.4,1.5+k*.4);g.addColorStop(0,'rgba(255,190,80,.5)');g.addColorStop(1,'rgba(255,170,60,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,-.4,1.5+k*.4,0,7);ctx.fill();
+    for(const [sc,col] of [[1,'#f0641e'],[.72,'#ffa42a'],[.42,'#ffe27a']]){ctx.fillStyle=col;for(let i=-1;i<=1;i++){const H=(h+.5)*sc*fl*(1-.28*Math.abs(i))*(1+Math.sin(T*(9+i)+i*2+sc*5)*.1),W=.2*sc*(.7+.3*k),dx=i*.19*sc,lean=Math.sin(T*5+i*3+sc)*.06;
+      ctx.beginPath();ctx.moveTo(dx-W,-.02);ctx.bezierCurveTo(dx-W*1.3,-H*.45,dx-W*.2+lean,-H*.6,dx+lean,-H);ctx.bezierCurveTo(dx+W*.4+lean,-H*.6,dx+W*1.3,-H*.4,dx+W,-.02);ctx.closePath();ctx.fill();}}}
+  if(out){for(let i=0;i<5;i++){ctx.fillStyle=`rgba(255,120,40,${.35+.35*Math.sin(T*3+i*2)})`;ctx.beginPath();ctx.arc(-.22+i*.11,-.05-(i%2)*.05,.035,0,7);ctx.fill();}
+    for(let i=0;i<3;i++){const u=(T*.25+i/3)%1;ctx.fillStyle=`rgba(210,210,215,${.35*(1-u)})`;ctx.beginPath();ctx.arc(Math.sin(u*5+i)*.1,-h-u*.9,.06+u*.13,0,7);ctx.fill();}}
+  for(let i=0;i<7;i++){const a=i/6*2-1;ctx.fillStyle=i%2?'#aeb6bc':'#8f989f';ctx.beginPath();ctx.ellipse(a*.56,-.02-(1-a*a)*-.03,.1,.075,0,0,7);ctx.fill();ink(.02);ctx.stroke();}
+  ctx.restore();}
+function drawWreath(hx,hy,s,lean){ // kukkaseppele madon päässä
+  ctx.save();ctx.translate(hx,hy);ctx.rotate(lean);ctx.strokeStyle='#3f8f2e';ctx.lineWidth=s*.42;ctx.beginPath();ctx.ellipse(0,0,s*1.15,s*.36,0,0,7);ctx.stroke();
+  for(let i=0;i<6;i++){const a=i/5*Math.PI,x=Math.cos(a)*s*1.2,y=Math.sin(a)*s*.36;ctx.fillStyle=['#ffffff','#f7a8d0','#ffe27a','#b9a5f5'][i%4];ctx.beginPath();ctx.arc(x,y,s*.33,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=.008;ctx.stroke();ctx.fillStyle='#f0a020';ctx.beginPath();ctx.arc(x,y,s*.13,0,7);ctx.fill();}
+  ctx.restore();}
 function rocket(x,y){if(rockets.length>=6)return false;rockets.push({x,y:SKY-.2,ty:clamp(y,.35,SKY-.9),col:Math.floor(rnd()*5)});sfx('whoosh',.05);return true;}
-function festReady(f){f.phase='juhla';f.t=FEST_DUR;f.guests=0;if(G.q)G.q.fresh=true;
+function festReady(f){f.phase='juhla';f.t=Math.min(FEST_DUR,SLEN-seasonT()-2);f.guests=0;if(G.q)G.q.fresh=true;
   for(const w of G.worms)if((w.state==='sleep'&&w.needs.lepo>14)||w.state==='cook'){w.state='idle';w.room=0;w.sleepRoom=0;w.timer=rnd()*2;} // herätys juhliin
+  if(kesa()){f.lit=true;f.items=[];for(const w of G.worms)if(w.state==='surface'&&!w.carry&&w.sphase!=='up'&&w.sphase!=='down')joinKokko(w); // pinnalla olevat tulevat suoraan
+    sfx('fanfare',1);showBanner('🌼 Juhannuskokko syttyi! Napauta taivasta, niin saat ilotulituksen.','good',8);
+    toast('<span class="t">🔥 Hyvää juhannusta!</span><br>Madot kokoontuvat nurmelle kokon ympärille. Napauta taivasta 🎆 ilotulitusta varten ja juhlivia matoja, niin ne hyppäävät ilosta.');return;}
   sfx('fanfare',1);showBanner('🎊 Talvijuhla alkaa! Napauta taivasta, niin saat ilotulituksen.','good',8);
   toast('<span class="t">🎊 Talvijuhla alkoi!</span><br>Madot kokoontuvat koristeltuun huoneeseen. Napauta taivasta 🎆 ilotulitusta varten ja juhlivia matoja, niin ne hyppäävät ilosta.');}
 function festEnd(f){f.phase='ohi';
-  const n=f.guests||0;if(!n){showBanner('🎊 Kukaan ei päässyt juhliin tänä talvena. Ensi talvena uudestaan!','',6);return;}
-  const s=festSteps(f),v=1+(s[1].ok?1:0)+(s[2].ok?1:0);G.aarteet=(G.aarteet||0)+v;G.stats.fests=st('fests')+1;
-  for(const w of G.worms)if(w.festV===f.v){w.needs.ilo=100;if(!w.baby)think(w,'💜',2.5);}
-  sfx('fanfare',1);showBanner(`🎊 Ihana talvijuhla! 🎁 +${v} 💰`,'good',7);
-  toast(`<span class="t">🎊 Talvijuhla on juhlittu</span><br>Mukana oli ${n===1?'yksi mato':n+' matoa'}, ja kaikilla juhlijoilla on nyt iloa täysillä. ${v===3?'Lyhdyt loistivat ja ruokaa riitti – juhla oli täydellinen!':'Ensi talvena juhlasta saa vielä hienomman, kun '+[s[1].ok?'':'pinnalla loistaa '+FEST_LAMPS+' lumilyhtyä 🏮',s[2].ok?'':'keittiössä kokataan juhlaruokaa 🍲'].filter(Boolean).join(' ja ')+'.'}`);}
+  const n=f.guests||0,ks=kesa(),ic=ks?'🌼':'🎊';if(!n){showBanner(ks?'🌼 Kukaan ei päässyt kokolle tänä kesänä. Ensi kesänä uudestaan!':'🎊 Kukaan ei päässyt juhliin tänä talvena. Ensi talvena uudestaan!','',6);return;}
+  const s=festSteps(f),v=festScore(f),d=festMood(f);G.aarteet=(G.aarteet||0)+v;G.stats.fests=st('fests')+1;
+  for(const w of G.worms)if(w.festV===f.v){w.needs.ilo=100;w.mieliT=G.time+DAY*d;if(!w.baby)think(w,'💛',2.5);}
+  const lack=s.slice(1).filter(q=>!q.ok).map(q=>q.ic),all=!lack.length;
+  sfx('fanfare',1);showBanner(`${ic} ${all?'Täydellinen':'Ihana'} ${ks?'juhannus':'talvijuhla'}! 🎁 +${v} 💰`,'good',7);
+  toast(`<span class="t">${ic} ${ks?'Juhannus':'Talvijuhla'} on juhlittu</span><br>Mukana oli ${n===1?'yksi mato':n+' matoa'}. Juhlijat saivat ilon täyteen, ja juhlamieli 💛 kestää ${moodTxt(d)}: sen aikana ilo ei kulu itsestään. ${all?'Kaikki valmistelut onnistuivat!':'Kun valmistelet ensi kerralla myös nämä, juhlamieli kestää kauemmin: '+lack.join(' ')}`);}
+function rocketJoy(){ // raketti ilahduttaa kaikkia hereillä olevia matoja, juhlijoita eniten
+  for(const w of G.worms){if(w.state==='sleep'||w.state==='faint')continue;
+    if(feasting(w)){w.needs.ilo=Math.min(100,w.needs.ilo+2);continue;}
+    if((w.rakT||0)>G.time)continue;w.rakT=G.time+3;w.needs.ilo=Math.min(100,w.needs.ilo+2);if(!w.thought)think(w,'🎆',1.2);}}
 function festTick(dt){
   for(const k of rockets){k.y-=dt*3.2;if(rnd()<dt*30)parts.push({x:k.x,y:k.y+.1,vx:(rnd()-.5)*.4,vy:.5,t:.3,col:'#ffd84d'});
-    if(k.y<=k.ty){k.dead=true;sfx('bang',.1);const cs=[['#ff6b6b','#ffd84d'],['#6bd5ff','#fff'],['#c9a0ff','#ff9be0'],['#7ed957','#ffe066'],['#ffb347','#fff']][k.col];
+    if(k.y<=k.ty){k.dead=true;sfx('bang',.1);rocketJoy();const cs=[['#ff6b6b','#ffd84d'],['#6bd5ff','#fff'],['#c9a0ff','#ff9be0'],['#7ed957','#ffe066'],['#ffb347','#fff']][k.col];
       for(let i=0;i<34;i++){const a=i/34*Math.PI*2,v=1.1+(i%3)*.75;parts.push({x:k.x,y:k.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1.1,t:.75+rnd()*.35,col:cs[i%2]});}}}
   rockets=rockets.filter(k=>!k.dead);
-  if(seasonI()!==3||G.over)return;
-  const t=seasonT();let f=fest();
-  if(!f)f=G.juhla={v:festYear(),phase:t>FEST_START?'ohi':'valmistelu',room:0,lamps:[],cook0:st('cookTot'),meals:clamp(G.worms.length,4,12),t:0}; // kesken illan ladattu vanha tallennus odottaa ensi talveen
+  const ks=kesa();if((seasonI()!==3&&!ks)||G.over)return;
+  const t=seasonT(),t0=ks?JUHANNUS_START:FEST_START,t1=ks?JUHANNUS_LAST:FEST_LAST,quiet=ks?42:20;let f=fest(); // kesän kuivuus on pitkä, joten rauha alkaa aiemmin
+  if(!f&&ks)f=G.juhannus={v:festV(),phase:t>t0?'ohi':'valmistelu',place:-1,puu:0,kukka:0,items:[],itemT:10,cook0:st('cookTot'),meals:clamp(G.worms.length,4,12),t:0};
+  if(!f)f=G.juhla={v:festYear(),phase:t>t0?'ohi':'valmistelu',room:0,lamps:[],cook0:st('cookTot'),meals:clamp(G.worms.length,4,12),t:0}; // kesken illan ladattu vanha tallennus odottaa ensi talveen
   if(f.phase==='ohi')return;
   if(f.room&&!festRoom(f))f.room=0; // juhlahuone purettiin
-  if(!G.ev&&(f.phase==='juhla'||(f.room&&t>FEST_START-20)))G.nextEvent=Math.max(G.nextEvent,8); // uusia vaaroja ei tule juhlan päälle
+  if(!G.ev&&(f.phase==='juhla'||((ks?f.place>=0:f.room)&&t>t0-quiet)))G.nextEvent=Math.max(G.nextEvent,8); // uusia vaaroja ei tule juhlan päälle
   if(f.phase==='valmistelu'){
-    festProgress(f);
-    if(!f.told&&t>12&&!G.ev){f.told=1;showBanner('🎊 Talvijuhla lähestyy! Koristele huone ja tee lumilyhtyjä.','good',8);
+    festProgress(f);if(ks)kokkoItems(f,dt);
+    if(ks&&!f.told&&t>12&&!G.ev){f.told=1;showBanner('🌼 Juhannus lähestyy! Valitse kokolle paikka ja kerää kokkopuita.','good',8);
+      toast('<span class="t">🌼 Juhannus lähestyy</span><br>Valitse 💛 Hyvinvointi → 🌼 Juhannuskokko ja napauta nurmea. Napauta nurmelta oksia 🪵 kokkoon ja kukkakimppuja 🌼 seppeleiksi. Valmistelut näet 📜 Tehtävistä.');}
+    else if(ks&&f.told===1&&t>DAY+12&&!G.ev){f.told=2;if(f.place<0)showBanner('🌼 Juhannus on tänä iltana, mutta kokko puuttuu! Valitse sille paikka 🌼-työkalulla.','',8);
+      else showBanner('🌼 Juhannus on tänä iltana!','good',5);}
+    if(!ks&&!f.told&&t>12&&!G.ev){f.told=1;showBanner('🎊 Talvijuhla lähestyy! Koristele huone ja tee lumilyhtyjä.','good',8);
       toast('<span class="t">🎊 Talvijuhla lähestyy</span><br>Valitse 💛 Hyvinvointi → 🎊 Talvijuhla ja napauta huonetta, jossa juhlitaan. Napauta pinnan lumikasoja, niin niistä syntyy lumilyhtyjä 🏮. Valmistelut näet 📜 Tehtävistä.');}
-    else if(f.told===1&&t>DAY+12&&!G.ev){f.told=2;if(!f.room)showBanner('🎊 Talvijuhla on tänä iltana, mutta juhlahuone puuttuu! Koristele huone 🎊-työkalulla.','',8);
+    else if(!ks&&f.told===1&&t>DAY+12&&!G.ev){f.told=2;if(!f.room)showBanner('🎊 Talvijuhla on tänä iltana, mutta juhlahuone puuttuu! Koristele huone 🎊-työkalulla.','',8);
       else showBanner('🎊 Talvijuhla on tänä iltana!','good',5);}
-    if(t>=FEST_START&&!threat()&&!(G.ev&&G.ev.type==='myyra')&&festRoomOK(festRoom(f)))festReady(f);
-    else if(t>FEST_LAST){f.phase='ohi';showBanner('❄️ Talvijuhla jäi tänä vuonna pitämättä. Ensi talvena uusi yritys!','',6);}
+    if(t>=t0&&!threat()&&!(G.ev&&G.ev.type==='myyra')&&(ks?f.place>=0:festRoomOK(festRoom(f))))festReady(f);
+    else if(t>t1){f.phase='ohi';if(ks)f.items=[];showBanner(ks?'🌼 Juhannuskokko jäi tänä vuonna sytyttämättä. Ensi kesänä uusi yritys!':'❄️ Talvijuhla jäi tänä vuonna pitämättä. Ensi talvena uusi yritys!','',6);}
     return;}
-  f.t-=dt;sfx('juhla',4);
-  if(f.lamps.length>=FEST_LAMPS&&f.t<6&&rnd()<dt*1.6)rocket(3+rnd()*(COLS-6),.4+rnd()*1.2); // loppuhuipennus
+  f.t-=dt;sfx(ks?'juhannus':'juhla',4);
+  if(ks&&rnd()<dt*7)parts.push({x:f.place+.5+(rnd()-.5)*.5,y:SKY-.6,vx:(rnd()-.5)*.8,vy:-2.4-rnd()*1.6,t:.5+rnd()*.4,col:rnd()<.5?'#ffd84d':'#ff9a3c'}); // kipinät kokosta
+  if(festSteps(f)[1].ok&&f.t<6&&rnd()<dt*1.6)rocket(3+rnd()*(COLS-6),.4+rnd()*1.2); // loppuhuipennus
   if(f.t<=0)festEnd(f);}
 function drawFestLamps(){ // lumilyhdyt nurmella; sulavat keväällä lumen mukana
   const f=G.juhla;if(!f||SNOW<=0)return;const n=nightAmt();ctx.globalAlpha=SNOW;
@@ -1600,7 +1721,7 @@ function drawCrows(){
   if(show){ctx.save();for(const c of crows()){const x=c+.5;ctx.fillStyle='rgba(255,246,200,.16)';ctx.strokeStyle='rgba(255,240,170,.75)';ctx.lineWidth=.035;ctx.setLineDash([.12,.1]);
     ctx.beginPath();ctx.ellipse(x,SKY-.05,CROW_R,2.1,0,Math.PI,0);ctx.fill();ctx.stroke();}ctx.restore();}
   if(tool==='pelatin'&&unlocked('pelatin')){ctx.save();ctx.setLineDash([.08,.08]);ctx.strokeStyle='rgba(255,240,180,.55)';ctx.lineWidth=.03;
-    for(let c=0;c<COLS;c++)if(!openTop(c)&&!towerAt(c)&&!crows().some(cc=>Math.abs(cc-c)<2)&&!fountains().some(f=>Math.abs(f-c)<2)){ctx.beginPath();ctx.roundRect(c+.15,SKY-1.45,.7,1.35,.2);ctx.stroke();}ctx.restore();}
+    for(let c=0;c<COLS;c++)if(!openTop(c)&&!towerAt(c)&&!kokkoAt(c)&&!crows().some(cc=>Math.abs(cc-c)<2)&&!fountains().some(f=>Math.abs(f-c)<2)){ctx.beginPath();ctx.roundRect(c+.15,SKY-1.45,.7,1.35,.2);ctx.stroke();}ctx.restore();}
   for(const [i,c] of crows().entries()){const x=c+.5,y=SKY-.06,sw=Math.sin(T*1.3+i*2)*.04;ctx.save();ctx.translate(x,y);ctx.strokeStyle=INK;ctx.lineWidth=.025;ctx.lineJoin='round';
     ctx.fillStyle='#8a5a30';ctx.beginPath();ctx.rect(-.035,-1.15,.07,1.15);ctx.fill();ctx.stroke(); // tolppa
     ctx.rotate(sw);
@@ -2108,7 +2229,7 @@ function drawCoiled_old(w){const s=w.baby?.05:.065,pal=WPAL[(w.hue||0)%3];ctx.sa
 function drawCoiled(w){drawWorm(w,false,{x:w.x,y:SKY+lift.y+.17+.74-.07});}
 function drawWorm(w,sel,ov){
   const s=(w.baby?.066:.092)*(ov?.82:1),H0=s*5.2,pal=isOld(w)?WOLD:WPAL[(w.hue||0)%3],d=w.dir||1;
-  const X=(ov?ov.x:w.x)+(w.cold&&!ov?Math.sin(T*42+w.id)*.008:0),Y=ov?ov.y:w.y-dirtLift(w)+.03-(w.state==='juhla'?Math.abs(Math.sin(T*5+w.id))*.09:0),air=!ov&&(w.fv||0)>1.2;
+  const X=(ov?ov.x:w.x)+(w.cold&&!ov?Math.sin(T*42+w.id)*.008:0),Y=ov?ov.y:w.y-dirtLift(w)+.03-(feasting(w)?Math.abs(Math.sin(T*5+w.id))*.09:0),air=!ov&&(w.fv||0)>1.2;
   const sq=clamp(w.sq||0,-.35,.4);
   const lying=!ov&&(w.state==='sleep'||w.state==='faint'||(w.state==='use'&&isBedT(roomById(w.room)?.type)));
   ctx.save();ctx.translate(X,Y);
@@ -2152,7 +2273,8 @@ function drawWorm(w,sel,ov){
   else if(happy>45){ctx.arc(head.x+f*s*.65,head.y+s*.05,s*.42,.25,Math.PI-.25);ctx.stroke();}
   else{ctx.arc(head.x+f*s*.65,head.y+s*.55,s*.35,Math.PI+.4,-.4);ctx.stroke();}
   ctx.fillStyle='rgba(235,100,120,.4)';ctx.beginPath();ctx.ellipse(head.x+f*s*1.15,head.y+s*.05,s*.32,s*.2,0,0,7);ctx.fill();
-  if(w.state==='juhla'){ // juhlahattu
+  if(w.state==='surface'&&feasting(w)){const f=fest();if(f&&w.id%KOKKO_KUKKA<f.kukka)drawWreath(head.x-g.face*s*.1,head.y-s*1.45,s,lean);}
+  else if(w.state==='juhla'){ // juhlahattu
     const hx=head.x-f*s*.1,hy=head.y-s*1.5;ctx.beginPath();ctx.moveTo(hx-s*.8,hy);ctx.lineTo(hx+s*.8,hy);ctx.lineTo(hx+f*s*.15,hy-s*1.9);ctx.closePath();ctx.fillStyle=['#3498db','#f1c40f','#2f9b6e','#e74c3c'][w.id%4];ctx.fill();ink(.014);ctx.stroke();
     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(hx+f*s*.15,hy-s*1.9,s*.32,0,7);ctx.fill();ctx.stroke();}
   else if(isNight()&&w.state!=='sleep'&&w.state!=='faint'&&!w.baby){const hx=head.x-f*s*.1,hy=head.y-s*1.55;ctx.strokeStyle='#333';ctx.lineWidth=.022;ctx.beginPath();ctx.ellipse(head.x,head.y-s*.9,s*1.3,s*.45,lean,Math.PI,0);ctx.stroke();
@@ -2224,7 +2346,7 @@ function drawLight(na){
   for(const p of lampList)if(p.lit>0)hole(p.x,p.y+.2,1.25,.45+.5*p.lit);
   for(const p of lights)hole(p.x,p.y,p.r,p.a);
   if(SHAFT>=0)hole(SHAFT+.5,SKY+lift.y+.5,.95,.75);
-  const lampers=G.worms.filter(w=>isNight()&&w.state!=='juhla'&&!w.baby&&w.state!=='sleep'&&w.state!=='ride'&&w.state!=='faint');
+  const lampers=G.worms.filter(w=>isNight()&&!feasting(w)&&!w.baby&&w.state!=='sleep'&&w.state!=='ride'&&w.state!=='faint');
   for(const w of lampers)hole(w.x,w.y-.2,.95,.7);
   // päivänvalo (tai kuunvalo) kuilun suusta
   const shaftPath=c=>{c.beginPath();c.moveTo(SHAFT+.05,SKY);c.lineTo(SHAFT+.95,SKY);c.lineTo(SHAFT+1.3,SKY+4.5);c.lineTo(SHAFT-.3,SKY+4.5);c.closePath();};
@@ -2313,7 +2435,7 @@ function drawPreview(){
     else if(tool==='hissi'){if(r===0&&SHAFT<0&&unlocked('hissi')&&liftOK(c)){ctx.beginPath();ctx.roundRect(c+.12,SKY+.12,.76,.76,.2);ctx.stroke();}}
     else if(tool==='ulos'){if(ulosOK(r,c)){ctx.beginPath();ctx.roundRect(c+.12,SKY+r+.12,1.76,.76,.25);ctx.stroke();}}
     else if(ROOMS[tool]&&!unlocked(tool)){}
-    else if(tool==='pelatin'||tool==='suihku'||tool==='torni'){}
+    else if(tool==='pelatin'||tool==='suihku'||tool==='torni'||tool==='juhannus'){}
     else if(tool==='taulu'||tool==='kruunu'){const rm=roomAt(r,c);if(rm&&rm.type!=='ulos'&&!(rm.deco&&rm.deco[tool])){ctx.beginPath();ctx.roundRect(rm.c+.1,SKY+rm.r+.1,RW(rm)-.2,.8,.25);ctx.stroke();}}
     else if(tool==='juhla'){const rm=roomAt(r,c);if(festPrep()&&rm&&rm.c===c&&rm.id!==fest().room&&festRoomOK(rm)){ctx.beginPath();ctx.roundRect(rm.c+.1,SKY+rm.r+.1,RW(rm)-.2,.8,.25);ctx.stroke();}}
     else if(tool==='tikkaat'){if(hasFloor(r,c)&&!cell.lad){ctx.beginPath();ctx.roundRect(c+.3,SKY+r+.72,.4,.44,.12);ctx.stroke();}}
@@ -2346,6 +2468,7 @@ function render(){
   drawSurface();
   drawPiles();
   drawFestLamps();
+  drawKokko();
   drawWaterTable();
   drawPreview();
   if(G.mess)for(const q of G.mess){const a=q.t>75?(90-q.t)/15:1,x=q.x,y=q.y;ctx.globalAlpha=a;
@@ -2390,9 +2513,9 @@ function render(){
 // ====== Työkalut ja syöte ======
 let tool='katso',selWorm=0,paused=false,speed=1;
 const TOOLS=[{id:'katso',ic:'👆',name:'Valitse'},{id:'pyydaLehti',ic:'🍃',name:'Hae\nlehtiä',act:true},{id:'pyydaKokki',ic:'🍳',name:'Kokkaa',act:true},{id:'kaiva',ic:'⛏️',name:'Kaiva',cost:1},{id:'tikkaat',ic:'🪜',name:'Tikkaat',cost:LADDER_COST},{id:'paikkaa',ic:'🧱',name:'Korjaa',cost:1},{id:'purku',ic:'🧹',name:'Pura'},
-  ...Object.entries(ROOMS).map(([id,d])=>({id,ic:d.ic,name:d.name.replace('huone','-\nhuone').replace('Salainen -\nhuone','Salainen\nhuone').replace('Ruokakomero','Ruoka-\nkomero').replace('Uloskäytävä','Ulos-\nkäytävä').replace('Sisäänkäynti','Sisään-\nkäynti').replace('Suurkeittiö','Suur-\nkeittiö').replace('Suurvarasto','Suur-\nvarasto').replace('Linnunpelätin','Linnun-\npelätin').replace('Aarrekammio','Aarre-\nkammio').replace('Kristallikruunu','Kristalli-\nkruunu').replace('Suihkulähde','Suihku-\nlähde').replace('Multatorni','Multa-\ntorni').replace('Sienitarha','Sieni-\ntarha').replace('Juhlasali','Juhla-\nsali'),cost:d.gem?0:d.cost,gem:d.gem,room:true}))];
+  ...Object.entries(ROOMS).map(([id,d])=>({id,ic:d.ic,name:d.name.replace('huone','-\nhuone').replace('Salainen -\nhuone','Salainen\nhuone').replace('Ruokakomero','Ruoka-\nkomero').replace('Uloskäytävä','Ulos-\nkäytävä').replace('Sisäänkäynti','Sisään-\nkäynti').replace('Suurkeittiö','Suur-\nkeittiö').replace('Suurvarasto','Suur-\nvarasto').replace('Linnunpelätin','Linnun-\npelätin').replace('Aarrekammio','Aarre-\nkammio').replace('Kristallikruunu','Kristalli-\nkruunu').replace('Suihkulähde','Suihku-\nlähde').replace('Multatorni','Multa-\ntorni').replace('Sienitarha','Sieni-\ntarha').replace('Juhlasali','Juhla-\nsali').replace('Juhannuskokko','Juhannus-\nkokko'),cost:d.gem?0:d.cost,gem:d.gem,room:true}))];
 const TOOL_PINS=['katso','kaiva'];
-const TOOL_TABS=[['tyo','🛠️','Työkalut',['tikkaat','paikkaa','purku','pyydaLehti','pyydaKokki']],['koti','🏠','Koti',['ulos','keittio','makuu','kaivo','kylpy','komero','wc','lasten']],['hyva','💛','Hyvinvointi',['juhla','laakari','olo','askartelu','takka','salainen','pelatin']],['iso','🏰','Isot',['hissi','suurkeittio','makuusali','suurvarasto','torni','sieni','juhlasali']],['aarre','✨','Aarteet',['aarre','taulu','kruunu','suihku']]];
+const TOOL_TABS=[['tyo','🛠️','Työkalut',['tikkaat','paikkaa','purku','pyydaLehti','pyydaKokki']],['koti','🏠','Koti',['ulos','keittio','makuu','kaivo','kylpy','komero','wc','lasten']],['hyva','💛','Hyvinvointi',['juhla','juhannus','laakari','olo','askartelu','takka','salainen','pelatin']],['iso','🏰','Isot',['hissi','suurkeittio','makuusali','suurvarasto','torni','sieni','juhlasali']],['aarre','✨','Aarteet',['aarre','taulu','kruunu','suihku']]];
 let toolTab='koti';
 const tabOf=id=>(TOOL_TABS.find(t=>t[3].includes(id))||[])[0];
 function toolBtn(t){
@@ -2401,11 +2524,12 @@ function toolBtn(t){
   b.onclick=()=>{sfx('click');if(t.act){request(t.id);return;}if(!unlocked(t.id)){const d=ROOMS[t.id];toast(`<span class="t">🔒 ${d.ic} ${d.name}</span><br>Avautuu, kun talossa on asunut ${UNLOCK[t.id]} matoa (nyt enimmillään ${G.maxWorms||0}). Pidä madot tyytyväisinä, niin lastenhuoneessa syntyy vauvoja.<br><small>${d.desc}</small>`);return;}
     tool=t.id;selWorm=0;document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('sel',x.dataset.id===tool));document.querySelectorAll('.ttab').forEach(x=>x.classList.toggle('has',x.dataset.tab===tabOf(tool)));toolInfo();};
   return b;}
-let festTool=false; // 🎊-työkalu on esillä vain juhlan valmistelujen aikana
+const isFestTool=id=>id==='juhla'||id==='juhannus',festToolNow=()=>festPrep()?(kesa()?'juhannus':'juhla'):'';
+let festTool=''; // juhlatyökalu on esillä vain oman juhlansa valmistelujen aikana
 function buildTools(){
-  festTool=festPrep();if(!festTool&&tool==='juhla'){tool='katso';toolInfo();}
+  festTool=festToolNow();if(isFestTool(tool)&&tool!==festTool){tool='katso';toolInfo();}
   const el=document.getElementById('tools');el.innerHTML='';
-  const okIds=TOOLS.map(t=>t.id).filter(id=>!TOOL_PINS.includes(id)&&id!=='kellari'&&(id!=='juhla'||festPrep())&&(ROOMS[id]?unlocked(id):true));
+  const okIds=TOOLS.map(t=>t.id).filter(id=>!TOOL_PINS.includes(id)&&id!=='kellari'&&(!isFestTool(id)||id===festTool)&&(ROOMS[id]?unlocked(id):true));
   if(!G.seenT)G.seenT=okIds.slice(); // vanhoissa tallennuksissa kaikki nykyiset ovat jo tuttuja
   const row=document.createElement('div');row.className='trow';
   const pins=document.createElement('div');pins.className='pins';for(const id of TOOL_PINS){const t=TOOLS.find(x=>x.id===id);if(t)pins.appendChild(toolBtn(t));}
@@ -2420,7 +2544,7 @@ function buildTools(){
   const cur=TOOL_TABS.find(t=>t[0]===toolTab)||TOOL_TABS[1];
   for(const id of cur[3])if(okIds.includes(id)&&!G.seenT.includes(id))G.seenT.push(id);
   const list=document.createElement('div');list.className='tlist';
-  for(const id of cur[3]){if(id==='juhla'&&!festTool)continue;const t=TOOLS.find(x=>x.id===id);if(t)list.appendChild(toolBtn(t));}
+  for(const id of cur[3]){if(isFestTool(id)&&id!==festTool)continue;const t=TOOLS.find(x=>x.id===id);if(t)list.appendChild(toolBtn(t));}
   el.appendChild(list);
 }
 function checkUnlocks(){
@@ -2456,11 +2580,11 @@ function placeOK(r,c,W=2){
 }
 // sisäänkäynti: ylin kerros, eikä tarvitse käytävää viereen – ne ovat itse reitti pinnalle
 function ulosOK(r,c){if(r!==1||!inB(r,c)||!inB(r,c+1))return false;
-  for(const cc of [c,c+1]){if(towerAt(cc))return false;const t=G.grid[1][cc];if(t.t==='rock'||t.t==='shaft'||t.t==='well'||t.room)return false;if(G.grid[0][cc].t!=='soil')return false;}return true;}
-function wellOK(r,c){if(!inB(r,c)||towerAt(c)||G.grid[r][c].t!=='soil'||G.grid[r][c].room)return false;
+  for(const cc of [c,c+1]){if(towerAt(cc)||kokkoAt(cc))return false;const t=G.grid[1][cc];if(t.t==='rock'||t.t==='shaft'||t.t==='well'||t.room)return false;if(G.grid[0][cc].t!=='soil')return false;}return true;}
+function wellOK(r,c){if(!inB(r,c)||towerAt(c)||kokkoAt(c)||G.grid[r][c].t!=='soil'||G.grid[r][c].room)return false;
   for(let rr=0;rr<r;rr++){const t=G.grid[rr][c];if(t.t!=='well'&&(t.t!=='soil'||t.room))return false;}return true;}
 function wellCost(r,c){let n=0;for(let rr=0;rr<=r;rr++)if(G.grid[rr][c].t==='soil')n+=rr===0?WELL_COST:1;return n;} // aukko 2, syvennys 1 / ruutu kuten kaivaminen
-function liftOK(c){if(c<1||c>=COLS-1||towerAt(c))return false;for(let r=0;r<ROWS;r++){const t=G.grid[r][c];if(t.room||t.t==='well')return false;}return true;}
+function liftOK(c){if(c<1||c>=COLS-1||towerAt(c)||kokkoAt(c))return false;for(let r=0;r<ROWS;r++){const t=G.grid[r][c];if(t.room||t.t==='well')return false;}return true;}
 function buildLift(c){for(let r=0;r<ROWS;r++){const t=G.grid[r][c];t.t='shaft';t.mole=false;}G.shaft=c;SHAFT=c;lift={y:0,dir:0,doorT:0};dirty=true;fineDirty=true;}
 function homeX(){if(SHAFT>=0)return SHAFT;const rm=G&&G.rooms.find(r=>r.type==='ulos');return rm?rm.c+.5:CX;}
 function roomCost(type,r,c){let n=ROOMS[type].cost;for(let cc=c;cc<c+TW(type);cc++)if(G.grid[r][cc].t==='soil')n+=1;return n;}
@@ -2493,6 +2617,7 @@ function tap(px,py){
     sfx('sparkle');G.piles.splice(G.piles.indexOf(q),1);if(wet)floats.push({x:q.x,y:SKY-.7,txt:'+2 💧',t:1.5,col:'#2a6fb0'});
     if(lx!==null){const f=fest();f.lamps.push(lx);floats.push({x:lx,y:SKY-(wet?1:.7),txt:'Lumilyhty! 🏮',t:1.8,col:'#b8650b'});if(f.lamps.length<=FEST_LAMPS)toast(`<span class="t">🏮 Lumilyhty ${f.lamps.length} / ${FEST_LAMPS}</span><br>`+(f.lamps.length<FEST_LAMPS?'Lyhty valaisee tietä talvijuhlaan. Uusia lumikasoja syntyy vähän väliä.':'Nyt pinnalla loistaa tarpeeksi lyhtyjä talvijuhlaa varten!'));}
     for(let i=0;i<12;i++)parts.push({x:q.x+(rnd()-.5)*.5,y:SKY-.3,vx:(rnd()-.5)*3,vy:-rnd()*2.5,t:.7,col:i%2?'#ffffff':'#bfe3ff'});return;}}
+  if(kokkoTap(x,y))return;
   for(const l of leaves){if(l.landed&&!l.dead&&Math.hypot(x-l.x,y-l.y)<.5){l.prio=true;l.life=Math.max(l.life,30);
     if(!kitchens().length){toast('Rakenna ensin keittiö – madot vievät lehdet sinne.');return;}
     if(!l.claim){const cand=G.worms.filter(w=>!w.baby&&!sleepTime(w)&&(w.state==='idle'||(w.state==='walk'&&!w.intent))).sort((a,b)=>Math.abs(wCell(a)[0])-Math.abs(wCell(b)[0]));
@@ -2509,11 +2634,15 @@ function tap(px,py){
   const tHit=!!G.torni&&y<SKY+.15&&y>towerTop()-.2&&Math.abs(x-(G.torni.c+.5))<1.2;
   if(tHit&&tool==='katso'&&!G.worms.some(w=>Math.hypot(x-w.x,y-w.y)<.85)){toast('<span class="t">🗼 Multatorni</span><br>'+towerTxt());return;}
   if(tHit&&tool==='purku'){towerRemove();return;}
+  if(tool==='juhannus'){kokkoPlace(r,c);return;}
+  if(r<=1&&((['kaivo','hissi','suihku','pelatin'].includes(tool)&&kokkoAt(c))||(tool==='ulos'&&(kokkoAt(c)||kokkoAt(c+1)))||(tool==='torni'&&!G.torni&&(kokkoAt(c-1)||kokkoAt(c+1))))){toast('🌼 Tässä on juhannuskokko – rakenna vähän kauemmas tai siirrä kokko ennen juhlaa.');return;}
+  if(tool==='katso'&&!festOn()&&r<=0&&y>SKY-1.1&&kesa()&&fest()&&fest().place>=0&&Math.abs(x-fest().place-.5)<.6&&!G.worms.some(w=>Math.hypot(x-w.x,y-w.y)<.85)){const f=fest();
+    toast(f.phase==='ohi'?'<span class="t">🌼 Juhannuskokko</span><br>'+(f.lit?'Kokko on palanut hiillokselle. Ensi kesänä uudestaan!':'Kokkoa ei ehditty sytyttää tänä kesänä.'):`<span class="t">🌼 Juhannuskokko</span><br>Kokko sytytetään toisen kesäpäivän iltana. 🪵 ${f.puu}/${KOKKO_PUU} · 🌼 ${f.kukka}/${KOKKO_KUKKA} · 🍲 ${Math.min(festMeals(f),f.meals)}/${f.meals}`);return;}
   if(tool==='torni'){
     if(!unlocked('torni')){toast(`🔒 ${ROOMS.torni.name} avautuu, kun talossa on asunut ${UNLOCK.torni} matoa.`);return;}
     if(!tHit&&(r>0||c<0||c>=COLS)){toast('🗼 Multatorni rakennetaan nurmelle – napauta nurmea tai taivasta.');return;}
     towerTap(c,tHit);return;}
-  if(tool==='katso'&&y<SKY-.5&&festOn()){if(rocket(x,y))for(const w of G.worms)if(w.state==='juhla')w.needs.ilo=Math.min(100,w.needs.ilo+1);return;}
+  if(tool==='katso'&&y<SKY-.5&&festOn()){rocket(x,y);return;}
   if(tool==='juhla'){const f=fest(),rm=roomAt(r,c),cost=ROOMS.juhla.cost;
     if(!festPrep()){toast('🎊 Juhlahuone koristellaan talvella ennen juhlailtaa.');return;}
     if(!rm){toast('🎊 Napauta huonetta, jossa haluat juhlia.');return;}
@@ -2551,12 +2680,12 @@ function tap(px,py){
     return;}
   if(tool==='katso'){
     let best=null,bd=.85;for(const w of G.worms){const d=Math.hypot(x-w.x,y-w.y);if(d<bd){bd=d;best=w;}}
-    if(best){if(best.state==='juhla'){best.sqv=(best.sqv||0)-6;best.needs.ilo=Math.min(100,best.needs.ilo+4);sfx('pop',.1);floats.push({x:best.x,y:best.y-.7,txt:'Jihuu! 💛',t:1.2,col:'#b8860b'});}
+    if(best){if(feasting(best)){best.sqv=(best.sqv||0)-6;best.needs.ilo=Math.min(100,best.needs.ilo+4);sfx('pop',.1);floats.push({x:best.x,y:best.y-.7,txt:'Jihuu! 💛',t:1.2,col:'#b8860b'});}
       selWorm=best.id;wormInfo();return;}
     selWorm=0;
     if(bucket(x,y))return;
     if(inB(r,c)&&G.grid[r][c].room){const rm=roomById(G.grid[r][c].room),d=ROOMS[rm.type];const cook=rm.cook&&G.worms.find(o=>o.id===rm.cook);
-    toast(`<span class="t">${d.ic} ${d.name}</span><br>${d.desc}${rm.dmg>0?`<br>💥 Vaurioita ${Math.round(rm.dmg)} %${broken(rm)?' – rikki, ei toimi!':''} Korjaus ${Math.ceil(rm.dmg/10)} 🟫 (🧱 Korjaa).`:''}${isBedT(rm.type)?`<br>🛏️ Tilaa ${bedCap(rm)} madolle.`:rm.type==='salainen'?'<br>🗝️ Tilaa 4 madolle.':''}${isStore(rm.type)?`<br>🍃 ${rm.leaves}/${pcap(rm)} lehteä varastossa · multavarasto ${Math.floor(G.multa)}/${multaCap()} 🟫`:''}${rm.type==='sieni'?`<br>🍄 ${rm.food}/${fcap(rm)} sientä`+(G.multa>SIENI_MIN?'':` · kasvu odottaa, että multaa on yli ${SIENI_MIN} 🟫`):''}${isKit(rm.type)?`<br>🍃 ${rm.leaves}/${kcap(rm)} lehteä · 🍲 ${rm.food}/${fcap(rm)} annosta · kokki: ${cook?cook.name:'ei ketään'}`:''}`);}
+    toast(`<span class="t">${d.ic} ${d.name}</span><br>${d.desc}${rm.dmg>0?`<br>💥 Vaurioita ${Math.round(rm.dmg)} %${broken(rm)?' – rikki, ei toimi!':''} Korjaus ${Math.ceil(rm.dmg/10)} 🟫 (🧱 Korjaa).`:''}${isBedT(rm.type)?`<br>🛏️ Tilaa ${bedCap(rm)} madolle.`:rm.type==='salainen'?'<br>🗝️ Tilaa 4 madolle.':''}${isStore(rm.type)?`<br>🍃 ${rm.leaves}/${pcap(rm)} lehteä varastossa · multavarasto ${Math.floor(G.multa)}/${multaCap()} 🟫`:''}${rm.type==='sieni'?`<br>🍄 ${rm.food}/${fcap(rm)} sientä`+(G.multa>SIENI_MIN?'':` · kasvu odottaa, että multaa on yli ${SIENI_MIN} 🟫`):''}${isKit(rm.type)?`<br>🍃 ${rm.leaves}/${kcap(rm)} lehteä · 🍲 ${rm.food}/${fcap(rm)} annosta · kokki: ${cook?cook.name:'ei ketään'}`:''}${rm.deco?'<br>💛 '+(rm.deco.taulu&&rm.deco.kruunu?'Taulu ja kristallikruunu ilahduttavat':rm.deco.kruunu?'Kristallikruunu ilahduttaa':'Taulu ilahduttaa')+' täällä käyviä matoja.':''}`);}
     else if(inB(r,c)&&G.grid[r][c].t==='shaft')toast('<span class="t">🛗 Hissi</span><br>Madot kulkevat hississä kerroksesta toiseen ja pinnalle hakemaan lehtiä, neljä kerrallaan. Isossa talossa hissi ruuhkautuu – rakenna lisää 🚪 portaita puiden lähelle.');
     else if(wellAt(r,c)){const wl=wellLevel();toast(`<span class="t">⟦K⟧ Kaivo</span><br>Sade täyttää kaivon, ja madot käyttävät vettä suoraan sieltä. Vesi vähenee hitaasti itsestään ja nopeammin kuivuudella. ${wellDepth(c)>GW_ROW?'Tämä kaivo yltää pohjaveteen, joten sen pohjalle tihkuu vettä ilman sadettakin.':'Jos kaivat kaivon '+(GW_ROW+1)+' ruudun syvyiseksi, se yltää pohjaveteen.'} Vettä on nyt ${Math.floor(G.vesi)} / ${waterCap()} 💧.`);}
     else toolInfo();
@@ -2798,11 +2927,11 @@ document.getElementById('bZoom').onclick=()=>{const lo=minS()/S0,near=Math.max(1
 function wormInfo(){
   const w=G.worms.find(x=>x.id===selWorm);if(!w){selWorm=0;return false;}
   const gr=roomById(w.goalRoom),rn=r=>r?ROOMS[r.type].name.toLowerCase():'';
-  const walkTxt={fetch:'menee hakemaan lehteä',deliver:'vie lehtiä varastoon',restock:'hakee lehtiä ruokakomerosta',cook:'menee kokiksi',sleep:'menee nukkumaan',use:'menee: '+rn(gr),juhla:'menee talvijuhlaan',hide:'pakenee piiloon'}[w.intent]||'liikkeellä';
-  const st={walk:walkTxt,idle:'miettii',juhla:'juhlii talvijuhlassa 🎊',use:'puuhailee: '+rn(roomById(w.room)),hide:'piilossa',faint:'pyörtynyt – lepää hetken',
+  const walkTxt={fetch:'menee hakemaan lehteä',deliver:'vie lehtiä varastoon',restock:'hakee lehtiä ruokakomerosta',cook:'menee kokiksi',sleep:'menee nukkumaan',use:'menee: '+rn(gr),juhla:'menee talvijuhlaan',juhannus:'menee juhannuskokolle',hide:'pakenee piiloon'}[w.intent]||'liikkeellä';
+  const doing={walk:walkTxt,idle:'miettii',juhla:'juhlii talvijuhlassa 🎊',use:'puuhailee: '+rn(roomById(w.room)),hide:'piilossa',faint:'pyörtynyt – lepää hetken',
     sleep:'nukkuu'+(w.room?' sängyssä':''),cook:'kokkaa lehdistä ruokaa ja multaa',waitLift:'odottaa hissiä',ride:'matkustaa hississä',
-    surface:w.carry?'tuo lehteä kotiin':'hakee lehteä pinnalta'}[w.state]||'';
-  const sh=insp(w)?' · ✨ intoa täynnä':'';
+    surface:feasting(w)?'juhlii juhannusta 🌼':w.carry?'tuo lehteä kotiin':'hakee lehteä pinnalta'}[w.state]||'',st=w.ihT>0?(w.ihK==='kruunu'?'ihailee kristallikruunua':'ihailee taulua'):doing;
+  const sh=(insp(w)?' · ✨ intoa täynnä':'')+(mieli(w)?' · 💛 juhlamieli':'');
   let h=`<span class="t">🪱 ${w.name}</span> ${w.baby?'(vauva)':isOld(w)?'(vanhus)':''} · ikä ${Math.floor(w.age/DAY)} pv – ${st}${sh}${w.starveT>20?'<br>⚠️ Näkee nälkää – voi kuolla!':''}${w.freezeT>40?'<br>⚠️ Palelee pahasti – voi kuolla!':''}<div class="bars">`;
   for(const k in NEEDS){const v=w.needs[k];h+=`<div class="bar">${NEEDS[k].ic} ${NEEDS[k].n}<i><s style="width:${v}%;background:${v<30?'#e74c3c':v<55?'#f1c40f':'#2f9b6e'}"></s></i></div>`;}
   setInfo(h+'</div>');return true;
@@ -2877,8 +3006,8 @@ function updateHUD(){
   const avg=G.worms.reduce((s,w)=>s+avgNeeds(w),0)/Math.max(1,G.worms.length);
   $('sMood').textContent=(avg>75?'😄':avg>55?'🙂':avg>35?'😐':'😟')+Math.round(avg)+'%';
   {const nx=Object.values(UNLOCK).filter(v=>v>(G.maxWorms||0)).sort((a,b)=>a-b)[0];$('sGoal').textContent=nx?(G.maxWorms||0)+'/'+nx+' 🪱':'kaikki ✓';}
-  {const f=fest(),on=!!f&&f.phase!=='ohi';$('stJuhla').style.display=on?'':'none';if(on)$('sJuhla').textContent=f.phase==='juhla'?'Juhlat!':festSteps(f).filter(q=>q.ok).length+'/3';}
-  if(festTool!==festPrep())buildTools();
+  {const f=fest(),on=!!f&&f.phase!=='ohi';$('stJuhla').style.display=on?'':'none';if(on){const s=festSteps(f);$('icJuhla').textContent=kesa()?'🌼':'🎊';$('sJuhla').textContent=f.phase==='juhla'?'Juhlat!':s.filter(q=>q.ok).length+'/'+s.length;}}
+  if(festTool!==festToolNow())buildTools();
   checkUnlocks();caveTick();questTick();
   document.querySelectorAll('.tool').forEach(b=>{const t=TOOLS.find(x=>x.id===b.dataset.id);const lk=!unlocked(t.id);b.classList.toggle('poor',!lk&&!!t.cost&&G.multa<t.cost);if(b.classList.contains('locked')!==lk){b.classList.toggle('locked',lk);b.querySelector('.c').textContent=lk?'🔒 '+UNLOCK[t.id]+' 🪱':t.cost+' 🟫';}});
   if(selWorm)wormInfo();
@@ -2979,6 +3108,8 @@ function help(first){
   <li>🌱🌻🍂❄️ <b>Vuodenajat</b> vaihtuvat kahden päivän välein. Keväällä sataa, kesällä on kuivaa, ja syksyllä lehtiä putoaa paljon – kerää silloin ruokaa varastoon.</li>
   <li>❄️ Talvella madot pysyvät kotona ja elävät varastoilla. <b>Pakkanen</b> hiipii pinnalta maahan, ja madot palelevat pakkasrajan yläpuolella: kaiva syvemmälle tai rakenna <b>takkahuone</b> 🔥.</li>
   <li>❄️ Talvella madot pysyvät kotona. Suojasäällä lumi sulaa kaivoihin, mutta ankarana talvena ei – kerää vettä talteen syksyn sateista. Napauta pinnan <b>lumikasoja</b>, niin saat vähän vettä 💧.</li>
+  <li>🌼 <b>Juhannusta</b> vietetään toisen kesäpäivän iltana. Valitse kokolle paikka nurmelta 🌼-työkalulla. Napauta nurmelta oksia 🪵 ja kukkakimppuja 🌼 ja kokatkaa juhlaruokaa 🍲.</li>
+  <li>💛 Mitä paremmin <b>juhla</b> on valmisteltu, sitä kauemmin juhlijoiden <b>juhlamieli</b> kestää: sen aikana ilo ei kulu itsestään. Ilotulitus ilahduttaa kaikkia hereillä olevia matoja, ja 🖼️ taulun tai ✨ kruunun eteen madot pysähtyvät välillä ihailemaan.</li>
   <li>🎊 <b>Talvijuhla</b> vietetään toisen talvipäivän iltana. Koristele sitä varten huone 🎊-työkalulla. Tee lumikasoista kolme lumilyhtyä 🏮 ja kokatkaa juhlaruokaa 🍲, niin palkinto on suurempi. Juhlan aikana saat ilotulituksen napauttamalla taivasta.</li>
   <li>🚽 Madot tarvitsevat <b>vessan</b>. Jos mato ei ehdi sinne, lattialle jää sotku 💩, joka vie lähellä olevilta madoilta iloa ja siisteyttä (kylpy auttaa). Sotku häviää aikanaan – tai heti, kun napautat sitä.</li>
   <li>💀 <b>Madot voivat kuolla.</b> Rastas tai myyrä voi napata heikon madon. Mato kuolee myös, jos se on liian kauan ilman ruokaa tai kylmässä – 🆘 varoittaa ajoissa. Jos kaikki madot kuolevat, peli päättyy.</li>
@@ -3012,7 +3143,7 @@ function step(dt){
   const nt=isNight();
   if(nt!==G.wasNight){G.wasNight=nt;
     assignShifts();
-    if(nt&&festOn())showBanner('🌙 Yö tulee, mutta talvijuhla jatkuu! 🎆 Napauta taivasta.','good',5);
+    if(nt&&festOn())showBanner((kesa()?'🌙 Yö tulee, mutta juhannus jatkuu!':'🌙 Yö tulee, mutta talvijuhla jatkuu!')+' 🎆 Napauta taivasta.','good',5);
     else if(nt)showBanner('🌙 Yö tulee – madot menevät nukkumaan. Joku saattaa vielä valvoa töissä otsalamppu päässä.','',5);
     else showBanner('☀️ Aamu! Madot heräävät.','good',4);}
   {const si=seasonI();DAYLIGHT=SEASONS[si].dl;
@@ -3051,7 +3182,7 @@ if(G.over)gameOver();else if(!seen&&G.tut>=0)welcome();
 if(G.moved){G.moved=false;toast('<span class="t">🏡 Talo muutti isompaan puutarhaan!</span><br>Sadevesi kerätään nyt kaivolla – vesi säilyy nyt kaivossa eikä kellarissa. Avaa ⟦K⟧ Kaivo ja syvennä sitä ⛏️ kaivamalla. Portaita 🚪 voi rakentaa heti.');}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{dirty=true;});
 requestAnimationFrame(frame);
-window.__bfs=bfs;window.__mt={addRoom,spawnWorm,route,get G2(){return G},killWorm,multaCap,get fmat(){return fmat},hasFloor,ladderAt,seasonI,frostDepth,coldAt,SLEN,get cam(){return{camX,camY,S,S0,zoom,viewW,viewH}},get bird(){return bird},lookAt,setZoom,get mole(){return mole},get G(){return G},get lift(){return lift},get leaves(){return leaves},step,tap,startEvent,activateEvent,fest,festSteps,save,stepCA,syncTerrain,get fineDirty(){return fineDirty},get rockets(){return rockets},set tool(v){tool=v}};
+window.__bfs=bfs;window.__mt={addRoom,spawnWorm,route,get G2(){return G},killWorm,multaCap,get fmat(){return fmat},hasFloor,ladderAt,seasonI,frostDepth,coldAt,SLEN,get cam(){return{camX,camY,S,S0,zoom,viewW,viewH}},get bird(){return bird},lookAt,setZoom,get mole(){return mole},get G(){return G},get lift(){return lift},get leaves(){return leaves},step,tap,startEvent,activateEvent,fest,festSteps,save,stepCA,syncTerrain,get fineDirty(){return fineDirty},get rockets(){return rockets},get floats(){return floats},rocket,feasting,mieli,festMood,kokkoOK,set tool(v){tool=v}};
 </script>
 </body>
 </html>

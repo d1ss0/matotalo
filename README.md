@@ -37,6 +37,7 @@ aukeaa omasta kuvakkeestaan koko näytöllä.
 ## Testi
 
 Selaintesti pelaa opastuksen läpi ja tarkistaa, että talo säilyy sivun uudelleenlatauksessa.
+Toinen testi juhlii juhannuksen ja tarkistaa, että juhlat, ilotulitus ja taulut ilahduttavat matoja.
 Tarvitset Node.js:n (versio 20 tai uudempi). Peli itse ei tarvitse testin paketteja.
 
 Ensimmäisellä kerralla:
@@ -87,11 +88,13 @@ npm test
 - Vuorokausi ja valaistus, neljä vuodenaikaa (2 pelipäivää / vuodenaika). Kesällä on valoisaa suurimman osan vuorokaudesta, talvella yö on päivää pidempi
 - Tapahtumat: sade, kuivuus, rastas, myyrä. Pedot ajetaan pois napauttamalla, ja myyrän rikkomat paikat korjataan Korjaa-työkalulla
 - Talvi: pakkasraja, suojasää ja ankarat talvet, lumikasat. Suihkulähteet jäätyvät talveksi ja tippuvat suojasäällä
+- Juhannus toisen kesäpäivän iltana: pelaaja valitsee kokolle paikan nurmelta, kerää oksia ja kukkakimppuja ja kokkauttaa juhlaruokaa; madot juhlivat kokon ympärillä seppeleet päässä
 - Talvijuhla toisen talvipäivän iltana: pelaaja koristelee juhlahuoneen, tekee lumikasoista lumilyhtyjä ja kokkauttaa juhlaruokaa; juhlassa madot tanssivat ja taivasta napauttamalla saa ilotulituksen
+- Mitä paremmin juhla on valmisteltu, sitä kauemmin juhlijoiden juhlamieli kestää (puolesta päivästä kahteen): sen aikana ilo ei kulu itsestään. Ilotulitus ilahduttaa kaikkia hereillä olevia matoja
 
 ### Aarteet ja tehtävät
 
-- Kaivaessa löytyy aarteita, jotka madot kantavat aarrekammioon. Niillä rakennetaan taulu (2 💰), kristallikruunu (5 💰) ja suihkulähde (8 💰)
+- Kaivaessa löytyy aarteita, jotka madot kantavat aarrekammioon. Niillä rakennetaan taulu (2 💰), kristallikruunu (5 💰) ja suihkulähde (8 💰). Madot pysähtyvät välillä ihailemaan taulua tai kruunua ja ilahtuvat
 - Yläpalkin 📜 näyttää kolme tehtävää kerrallaan, ja palkintona saa aarteita. Matomäärätavoitteita on 40 matoon asti, ja kun valmiit tehtävät loppuvat, peli keksii uusia
 
 ## Seuraavaksi
