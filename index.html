@@ -169,7 +169,7 @@ const ROOMS={
   aarre:{name:'Aarrekammio',ic:'💰',cost:10,need:null,wall:'#f3d98b',desc:'Kaivaessa maan alta löytyy aarteita. Kun talossa on aarrekammio, madot kantavat aarteet tänne talteen. Aarteilla rakennetaan hienoja juttuja: tauluja, kristallikruunuja ja suihkulähteitä.'},
   taulu:{name:'Taulu',ic:'🖼️',gem:2,special:true,desc:'Kaunis taulu huoneen seinälle. Madot ilahtuvat aina, kun ne ovat huoneessa.',hint:'Napauta huonetta, johon haluat taulun.'},
   kruunu:{name:'Kristallikruunu',ic:'✨',gem:5,special:true,desc:'Kimalteleva kristallikruunu huoneen kattoon. Huone loistaa, ja madot ilahtuvat siellä paljon.',hint:'Napauta huonetta, johon haluat kruunun.'},
-  suihku:{name:'Suihkulähde',ic:'⛲',gem:8,special:true,desc:'Suihkulähde nurmelle. Pinnalla lehtiä hakevat madot ilahtuvat sen lähellä.',hint:'Napauta nurmea tai taivasta kohdasta, johon haluat suihkulähteen.'},
+  suihku:{name:'Suihkulähde',ic:'⛲',gem:8,special:true,desc:'Suihkulähde nurmelle. Pinnalla lehtiä hakevat madot ilahtuvat sen lähellä. Talvella vesi jäätyy, ja keväällä suihku käynnistyy taas.',hint:'Napauta nurmea tai taivasta kohdasta, johon haluat suihkulähteen.'},
   juhla:{name:'Talvijuhla',ic:'🎊',cost:6,need:null,special:true,desc:'Koristele yksi huone talvijuhlaa varten. Juhlaa vietetään toisen talvipäivän iltana. Lumilyhdyt 🏮 ja juhlaruoka 🍲 tekevät juhlasta vielä hienomman.',hint:'Napauta talvella huonetta, jossa haluat juhlia. Koristeet voi siirtää toiseen huoneeseen ilmaiseksi.'},
   salainen:{name:'Salainen huone',ic:'🗝️',cost:18,need:null,wall:'#4d3f5c',desc:'Turvapaikka: madot piiloutuvat tänne rastaan ja myyrän ajaksi. Mahtuu 4 matoa.'},
 };
@@ -1503,18 +1503,39 @@ function drawTreasures(){
 function drawFountains(){
   if(tool==='suihku'){ctx.save();ctx.setLineDash([.08,.08]);ctx.strokeStyle='rgba(180,230,255,.7)';ctx.lineWidth=.03;
     for(let c=0;c<COLS;c++)if(fountainOK(c)){ctx.beginPath();ctx.roundRect(c+.1,SKY-.9,.8,.8,.2);ctx.stroke();}ctx.restore();}
+  // talvella vesi jäätyy lumen tahdissa: suihku madaltuu ja lakkaa, ja keväällä se käynnistyy taas
+  const ice=SNOW,flow=clamp(1-ice*1.6,0,1),cold=clamp((ice-.4)/.6,0,1);
+  const thaw=ice>.1&&(seasonI()===0||!!G.ev&&G.ev.phase==='active'&&G.ev.type==='suoja');
   for(const [i,c] of fountains().entries()){const x=c+.5,y=SKY-.04;ctx.save();ctx.translate(x,y);ink(.025);
     // allas
     ctx.fillStyle='#b9c2c9';ctx.beginPath();ctx.moveTo(-.46,-.26);ctx.lineTo(.46,-.26);ctx.lineTo(.38,0);ctx.lineTo(-.38,0);ctx.closePath();ctx.fill();ctx.stroke();
-    ctx.fillStyle='#6fb7e6';ctx.beginPath();ctx.ellipse(0,-.26,.44,.06,0,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle=rgbS(mix3([111,183,230],[208,232,246],ice));ctx.beginPath();ctx.ellipse(0,-.26,.44,.06,0,0,7);ctx.fill();ctx.stroke();
     // pilari ja ylempi malja
     ctx.fillStyle='#c9d1d7';ctx.fillRect(-.05,-.62,.1,.36);ctx.strokeRect(-.05,-.62,.1,.36);
     ctx.beginPath();ctx.moveTo(-.2,-.62);ctx.quadraticCurveTo(0,-.5,.2,-.62);ctx.closePath();ctx.fill();ctx.stroke();
     // vesisuihku ja pisarat
-    ctx.strokeStyle='rgba(120,190,240,.9)';ctx.lineWidth=.035;ctx.beginPath();ctx.moveTo(0,-.64);ctx.lineTo(0,-.86);ctx.stroke();
-    ctx.fillStyle='#8fd0ff';for(let k=0;k<6;k++){const ph=(T*1.2+k/6+i*.37)%1,sd=k%2?1:-1,dx=sd*(.05+ph*.32),dy=-.86+ph*.62-Math.sin(ph*Math.PI)*.18;ctx.beginPath();ctx.arc(dx,dy,.028,0,7);ctx.fill();}
-    if(SNOW>0){ctx.globalAlpha=SNOW;ctx.fillStyle='#f6f9fd';ctx.beginPath();ctx.ellipse(0,-.27,.42,.05,0,0,7);ctx.fill();ctx.globalAlpha=1;}
+    if(flow>0){const top=-.64-.22*flow;ctx.strokeStyle='rgba(120,190,240,.9)';ctx.lineWidth=.035;ctx.beginPath();ctx.moveTo(0,-.64);ctx.lineTo(0,top);ctx.stroke();
+      ctx.fillStyle='#8fd0ff';for(let k=0;k<6;k++){const ph=(T*1.2+k/6+i*.37)%1,sd=k%2?1:-1,dx=sd*(.05+ph*.32*(.4+.6*flow)),dy=top+ph*(-.24-top)-Math.sin(ph*Math.PI)*.18*flow;ctx.beginPath();ctx.arc(dx,dy,.028*(.5+.5*flow),0,7);ctx.fill();}}
+    if(cold>0)drawFountainIce(i,cold,thaw);
     ctx.restore();}
+}
+// jääpuikot maljan ja altaan reunoilla sekä lumi jään päällä; suojasäällä ja keväällä puikot tippuvat
+function drawFountainIce(i,k,thaw){
+  const tips=[];
+  for(const [n,hw,y0,len,sag] of [[5,.17,-.615,.15,.05],[9,.42,-.255,.13,.06]])for(let j=0;j<n;j++){
+    const u=j/(n-1)*2-1,x=u*hw,y=y0+sag*Math.sqrt(1-u*u),l=len*(.45+.55*hash(j+n*7,i+81))*k,w=.022;
+    ctx.beginPath();ctx.moveTo(x-w,y);ctx.lineTo(x+w,y);ctx.lineTo(x,y+l);ctx.closePath();ctx.fillStyle='#dff2fc';ctx.fill();ctx.strokeStyle='#7fa9c6';ctx.lineWidth=.01;ctx.stroke();
+    tips.push([x,y+l]);}
+  // jäätynyt suihkun tynkä ja lumikinokset
+  ctx.fillStyle='#dff2fc';ctx.strokeStyle='#7fa9c6';ctx.lineWidth=.012;ctx.beginPath();ctx.moveTo(-.05,-.63);ctx.quadraticCurveTo(-.02,-.68,0,-.63-.17*k);ctx.quadraticCurveTo(.02,-.68,.05,-.63);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.globalAlpha=k;ctx.fillStyle='#f6f9fd';ctx.strokeStyle='#a9bcd2';ctx.lineWidth=.018;
+  for(const d of [-1,1]){
+    ctx.beginPath();ctx.moveTo(d*.045,-.62);ctx.quadraticCurveTo(d*.12,-.62-.1*k,d*.21,-.615);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(d*.06,-.25);ctx.bezierCurveTo(d*.15,-.25-.1*k,d*.36,-.25-.17*k,d*.47,-.25);ctx.quadraticCurveTo(d*.32,-.2,d*.06,-.2);ctx.closePath();ctx.fill();ctx.stroke();}
+  ctx.globalAlpha=1;
+  if(thaw){ctx.fillStyle='#8fd0ff';for(const j of [0,3,4,6,9,12]){const [x,y]=tips[j],y1=j<5?-.27:0,ph=(T*.55+hash(j,i+83))%1;
+    // pisara kasvaa puikon kärjessä ja putoaa sitten
+    const f=clamp((ph-.6)/.4,0,1),dy=y+(y1-y)*f*f;ctx.beginPath();ctx.arc(x,dy,.02*Math.min(1,ph/.4),0,7);ctx.fill();}}
 }
 function drawTower(){
   if(tool==='torni'&&unlocked('torni')&&!G.torni){ctx.save();ctx.setLineDash([.08,.08]);ctx.strokeStyle='rgba(255,240,180,.7)';ctx.lineWidth=.03;
