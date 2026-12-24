@@ -84,7 +84,7 @@ npm test
 
 ### Vuodenajat ja tapahtumat
 
-- Vuorokausi ja valaistus, neljä vuodenaikaa (2 pelipäivää / vuodenaika)
+- Vuorokausi ja valaistus, neljä vuodenaikaa (2 pelipäivää / vuodenaika). Kesällä on valoisaa suurimman osan vuorokaudesta, talvella yö on päivää pidempi
 - Tapahtumat: sade, kuivuus, rastas, myyrä. Pedot ajetaan pois napauttamalla, ja myyrän rikkomat paikat korjataan Korjaa-työkalulla
 - Talvi: pakkasraja, suojasää ja ankarat talvet, lumikasat. Suihkulähteet jäätyvät talveksi ja tippuvat suojasäällä
 - Talvijuhla toisen talvipäivän iltana: pelaaja koristelee juhlahuoneen, tekee lumikasoista lumilyhtyjä ja kokkauttaa juhlaruokaa; juhlassa madot tanssivat ja taivasta napauttamalla saa ilotulituksen

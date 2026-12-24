@@ -250,7 +250,7 @@ const SEASONS=[
   {id:'kevat',name:'Kevät',ic:'🌱',dl:125,leaf:1,ev:['sade','sade','sade','rastas','myyra'],msg:'🌱 Kevät tuli! Lumi sulaa ja sataa paljon – kaivot täyttyvät.'},
   {id:'kesa',name:'Kesä',ic:'🌻',dl:142,leaf:1.1,ev:['kuivuus','kuivuus','rastas','rastas','myyra','sade'],msg:'🌻 Kesä! Päivät ovat pitkiä, mutta kuivuus vaanii – pidä vesivarasto täynnä.'},
   {id:'syksy',name:'Syksy',ic:'🍂',dl:118,leaf:3,ev:['sade','sade','sade','rastas','myyra'],msg:'🍂 Syksy! Sataa usein ja lehtiä putoaa isoina kasoina – kaivot täyttyvät, joten täytä myös ruokakomero 🧺 talven varalle.'},
-  {id:'talvi',name:'Talvi',ic:'❄️',dl:100,leaf:.25,ev:['myyra','suoja','suoja'],msg:'❄️ Talvi! Madot pysyvät kotona pakkasrajan alla.'}];
+  {id:'talvi',name:'Talvi',ic:'❄️',dl:70,leaf:.25,ev:['myyra','suoja','suoja'],msg:'❄️ Talvi! Yöt ovat nyt päiviä pidempiä. Madot pysyvät kotona pakkasrajan alla.'}];
 const PALS=[
   {far:[150,220,120],near:[104,196,84],grass:[98,200,66],b1:[120,216,84],b2:[84,180,56],out:[42,106,26],leaf:[110,208,72],fl:[1,0,0]},
   {far:[143,212,106],near:[98,184,71],grass:[92,191,58],b1:[111,209,74],b2:[79,174,49],out:[42,106,26],leaf:[98,200,67],fl:[.45,0,0]},
@@ -891,8 +891,9 @@ const EVTXT={
 };
 function startEvent(){
   const late=isNight()||dayT()>DAYLIGHT-30;
+  // suojasää voi alkaa vielä iltapäivällä ja jatkua yöhön: talven päivä on lyhyt, ja kaivot tarvitsevat sulamisvettä
   const fall=seasonI()===2; // syksyllä sataa usein: sade voi toistua peräkkäin ja tulla myös illalla ja yöllä
-  let opts=SEASONS[seasonI()].ev.filter(t=>(t!==G.lastEv||(fall&&t==='sade'))&&!(late&&(t==='kuivuus'||t==='suoja'||(t==='sade'&&!fall)))&&!(t==='suoja'&&G.hardWinter));
+  let opts=SEASONS[seasonI()].ev.filter(t=>(t!==G.lastEv||(fall&&t==='sade'))&&!(late&&(t==='kuivuus'||(t==='sade'&&!fall)))&&!(t==='suoja'&&isNight())&&!(t==='suoja'&&G.hardWinter));
   if(!opts.length)opts=seasonI()===3?['myyra']:['rastas','myyra'].filter(t=>t!==G.lastEv);
   let type=opts[Math.floor(rnd()*opts.length)];
   if(G.forceEv){type=G.forceEv;G.forceEv=null;}
@@ -1086,7 +1087,7 @@ function updateEvents(dt){
 
 // ====== Talvijuhla ======
 // Talven aikana pelaaja valmistelee juhlan (juhlahuone, lumilyhdyt, juhlaruoka), ja madot juhlivat toisen talvipäivän iltana.
-const FEST_START=240,FEST_LAST=285,FEST_DUR=50,FEST_LAMPS=3,FEST_LAMPS_MAX=6; // ajat pelisekunteja talven alusta
+const FEST_START=DAY+SEASONS[3].dl-10,FEST_LAST=285,FEST_DUR=50,FEST_LAMPS=3,FEST_LAMPS_MAX=6; // ajat pelisekunteja talven alusta; juhla alkaa toisen päivän iltahämärässä
 let rockets=[];
 const festYear=()=>Math.floor(G.time/SLEN/4);
 const fest=()=>seasonI()===3&&G.juhla&&G.juhla.v===festYear()?G.juhla:null; // vain kuluvan talven juhla
