@@ -1692,9 +1692,9 @@ function lamp(x,y,lit,seed){
   ctx.beginPath();ctx.moveTo(x-.1,y+.26);ctx.quadraticCurveTo(x,y+.1,x+.1,y+.26);ctx.closePath();ctx.fillStyle='#fff6d0';ctx.fill();ink(.025);ctx.stroke();
   ctx.beginPath();ctx.arc(x,y+.28,.045,0,7);ctx.fillStyle=lit>.5?'#ffe066':'#e8dcae';ctx.fill();ink(.018);ctx.stroke();
 }
-function label(txt,cx,top,seed){
+function label(txt,cx,top,seed,mw=1.05){
   const a=Math.sin(T*1.3+seed)*.04;ctx.save();ctx.translate(cx,top);ctx.rotate(a);
-  ctx.font=`.15px 'Patrick Hand','Comic Sans MS',cursive`;let tw=ctx.measureText(txt).width;let fs=.15;if(tw>1.05){fs=.15*1.05/tw;ctx.font=`${fs}px 'Patrick Hand',cursive`;tw=ctx.measureText(txt).width;}
+  ctx.font=`.15px 'Patrick Hand','Comic Sans MS',cursive`;let tw=ctx.measureText(txt).width;let fs=.15;if(tw>mw){fs=.15*mw/tw;ctx.font=`${fs}px 'Patrick Hand',cursive`;tw=ctx.measureText(txt).width;}
   const w=Math.max(.55,tw+.16),h=.19,sl=.06;
   ctx.strokeStyle='rgba(40,28,18,.9)';ctx.lineWidth=.015;ctx.beginPath();ctx.moveTo(-w*.32,0);ctx.lineTo(-w*.36,sl);ctx.moveTo(w*.32,0);ctx.lineTo(w*.36,sl);ctx.stroke();
   const g=ctx.createLinearGradient(0,sl,0,sl+h);g.addColorStop(0,'#cf9a5e');g.addColorStop(1,'#9a6838');ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(-w/2,sl,w,h,.035);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=.025;ctx.stroke();
@@ -1704,13 +1704,15 @@ function label(txt,cx,top,seed){
 function drawRoom(rm){
   const x=rm.c,y=SKY+rm.r,def=ROOMS[rm.type],W=RW(rm);
   ctx.save();ctx.beginPath();ctx.roundRect(x+.03,y+.03,W-.06,.94,.24);ctx.clip();
-  ctx.globalAlpha=.5;const g=ctx.createLinearGradient(0,y,0,y+1);g.addColorStop(0,def.wall);g.addColorStop(1,shade(def.wall,-.25));ctx.fillStyle=g;ctx.fillRect(x,y,W,1);ctx.globalAlpha=1;
-  if(W>=3)bigHall(x,y,W,def.wall); // iso sali: kaariholvi ja puupilarit
-  ctx.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<Math.round(W*4);i++)for(let j=0;j<3;j++){ctx.beginPath();ctx.arc(x+.2+i*.23+(j%2)*.11,y+.35+j*.17,.022,0,7);ctx.fill();}
-  const fy=y+.93;ink(.03);
-  const lit=rm.use>0||rm.cook||(rm.deco&&rm.deco.kruunu)?1:.45;
-  FURN[rm.type](x,y,fy,rm,W);
-  if(rm.deco)drawDeco(rm,x,y,W);
+  ctx.drawImage(roomBack(rm.type,W),x,y,W,1);
+  const fy=y+.93,deco=rm.deco||{},spot=DECO_AT[rm.type==='suurkeittio'&&W<3?'keittio':rm.type]||DECO_AT.olo,front=!!spot.front;
+  const lit=rm.use>0||rm.cook||deco.kruunu?1:.45,lt=broken(rm)?(Math.sin(T*9+rm.id)>.6?.5:0):lit;
+  if(deco.taulu&&!front)drawPainting(rm,x,y,spot.t); // taulu on seinällä huonekalujen takana
+  ink(.03);FURN[rm.type](x,y,fy,rm,W);
+  if(deco.taulu&&front)drawPainting(rm,x,y,spot.t); // hyllyn tai pilarin kyljessä
+  ctx.drawImage(roomShade(W),x,y,W,1);
+  const kx=x+(W>=3?spot.k||2.4:W-.33),ks=W>=3?1.3:1;
+  if(deco.kruunu)drawChandelier(rm,kx,y+.03,ks,lt);
   {const f=fest();if(f&&f.room===rm.id)drawFestDeco(rm,x,y,W);}
   const dm=(rm.dmg||0)/100;
   if(dm>0){ctx.fillStyle=`rgba(60,35,20,${.45*dm})`;ctx.fillRect(x,y,W,1);
@@ -1718,26 +1720,104 @@ function drawRoom(rm){
     for(let i=0;i<Math.ceil(dm*5);i++){let px=x+.2+cr()*(W-.4),py=y+.25+cr()*.3;ctx.beginPath();ctx.moveTo(px,py);for(let k=0;k<3;k++){px+=(cr()-.5)*.25;py+=.08+cr()*.1;ctx.lineTo(px,py);}ctx.stroke();}
     if(dm>.3){ctx.fillStyle='#a8683a';ctx.beginPath();ctx.ellipse(x+.4+cr()*(W-.8),fy,.25*dm+.1,.16*dm+.05,0,Math.PI,0);ctx.fill();ink(.025);ctx.stroke();}}
   ctx.restore();
-  const lt=broken(rm)?(Math.sin(T*9+rm.id)>.6?.5:0):lit;
-  lamp(x+.28,y+.04,rm.type==='salainen'?0:lt,rm.id);if(rm.type!=='salainen')lamp(x+W-.28,y+.04,lt*.8,rm.id+1);if(W>=3)lamp(x+W/2+.55,y+.04,lt*.9,rm.id+2);
-  label(def.name.toUpperCase(),x+W/2-(W>=3?.35:0),y+.02,rm.id);
+  lamp(x+.28,y+.04,rm.type==='salainen'?0:lt,rm.id);
+  if(!deco.kruunu){if(rm.type!=='salainen')lamp(x+W-.28,y+.04,lt*.8,rm.id+1);if(W>=3)lamp(x+W/2+.55,y+.04,lt*.9,rm.id+2);} // kruunu korvaa oikeanpuoleiset lamput
+  label(def.name.toUpperCase(),x+W/2-(W>=3?.35:deco.kruunu?.07:0),y+.02,rm.id,W<3&&deco.kruunu?.88:1.05);
   if(broken(rm)){ctx.save();ctx.translate(x+W/2+.3,y+.55);ctx.rotate(-.15);ctx.fillStyle='#e74c3c';ctx.beginPath();ctx.roundRect(-.32,-.12,.64,.24,.05);ctx.fill();ink(.025);ctx.stroke();
     ctx.fillStyle='#fff';ctx.font=`.17px 'Patrick Hand',cursive`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('RIKKI 🔧',0,.01);ctx.restore();ctx.textAlign='left';ctx.textBaseline='alphabetic';}
 }
-function drawDeco(rm,x,y,W){
-  if(rm.deco.taulu){const px=x+.42,py=y+.3,cr=mulberry(rm.id*13);
-    ctx.fillStyle='#c99a2e';ctx.fillRect(px-.03,py-.03,.38,.3);ink(.022);ctx.strokeRect(px-.03,py-.03,.38,.3);
-    ctx.fillStyle='#bfe3f5';ctx.fillRect(px,py,.32,.24);ctx.fillStyle='#7cc36a';ctx.beginPath();ctx.moveTo(px,py+.24);ctx.quadraticCurveTo(px+.12,py+.1,px+.32,py+.2);ctx.lineTo(px+.32,py+.24);ctx.closePath();ctx.fill();
-    ctx.fillStyle=['#ffcf3f','#f39aa5','#e9a5d8'][Math.floor(cr()*3)];ctx.beginPath();ctx.arc(px+.24,py+.07,.04,0,7);ctx.fill();
-    ctx.strokeStyle='#f39aa5';ctx.lineWidth=.03;ctx.beginPath();ctx.moveTo(px+.06,py+.19);ctx.quadraticCurveTo(px+.1,py+.13,px+.14,py+.18);ctx.stroke();}
-  if(rm.deco.kruunu){ctx.save();ctx.translate(x+W-.62,y);ctx.scale(1.4,1.4);ctx.translate(-(x+W-.62),-y);const cx=x+W-.62,cy=y+.3;
-    const gl=ctx.createRadialGradient(cx,cy+.05,.02,cx,cy+.05,.6);gl.addColorStop(0,'rgba(255,245,200,.55)');gl.addColorStop(1,'rgba(255,245,200,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(cx,cy+.05,.6,0,7);ctx.fill();
-    ink(.018,'#8a6a2a');ctx.beginPath();ctx.moveTo(cx,y);ctx.lineTo(cx,cy-.06);ctx.stroke();
-    ctx.fillStyle='#d8b04a';ctx.beginPath();ctx.ellipse(cx,cy,.2,.045,0,0,7);ctx.fill();ink(.02);ctx.stroke();
-    for(let i=-2;i<=2;i++){const dx=i*.085,len=.1+(2-Math.abs(i))*.04,tw=Math.sin(T*4+i+rm.id)*.5+.5;
-      ctx.fillStyle=`rgba(${190+40*tw},${230+20*tw},255,.95)`;ctx.beginPath();ctx.moveTo(cx+dx,cy+.03);ctx.lineTo(cx+dx+.03,cy+.03+len*.6);ctx.lineTo(cx+dx,cy+.03+len);ctx.lineTo(cx+dx-.03,cy+.03+len*.6);ctx.closePath();ctx.fill();ink(.012,'rgba(60,80,110,.8)');ctx.stroke();}
-    ctx.fillStyle='#fff';const a=T*1.7+rm.id;ctx.beginPath();ctx.arc(cx+Math.cos(a)*.22,cy+.12+Math.sin(a*1.4)*.08,.018,0,7);ctx.fill();ctx.restore();}
+// Taulun paikka huoneen vapaalla seinällä [keskikohta x, y, leveys, korkeus]; k = kruunun paikka isossa salissa
+const DECO_AT={
+  keittio:{t:[1.14,.41,.3,.21]},suurkeittio:{t:[2.77,.43,.22,.2],k:2.32},makuu:{t:[1.31,.4,.22,.2]},makuusali:{t:[.51,.49,.3,.17]},
+  kylpy:{t:[.56,.41,.32,.21]},wc:{t:[.98,.42,.28,.21]},komero:{t:[1,.43,.22,.17],front:true},suurvarasto:{t:[1,.43,.22,.17],front:true},
+  kellari:{t:[1,.44,.17,.2]},lasten:{t:[1.36,.45,.26,.22]},laakari:{t:[.78,.39,.3,.2]},olo:{t:[.86,.43,.26,.22]},askartelu:{t:[1.12,.4,.28,.2]},
+  takka:{t:[1.21,.43,.22,.22]},sieni:{t:[1,.56,.22,.2],front:true},juhlasali:{t:[1.42,.6,.36,.25]},aarre:{t:[.68,.355,.24,.15]},salainen:{t:[1.04,.43,.32,.22]}};
+function drawPainting(rm,x,y,[tx,ty,w,h]){ // taulu riippuu naulasta: varjo seinällä, viistottu kehys ja huoneittain vaihtuva aihe
+  const cx=x+tx,cy=y+ty,f=.026,L=cx-w/2,U=cy-h/2,iw=w-2*f,ih=h-2*f,il=L+f,iu=U+f;
+  ctx.fillStyle='rgba(35,18,8,.16)';for(const g of [.022,.01,0]){ctx.beginPath();ctx.roundRect(L+.022-g,U+.03-g,w+2*g,h+2*g,.02+g);ctx.fill();}
+  ink(.009,'rgba(60,38,20,.8)');ctx.beginPath();ctx.moveTo(L+w*.22,U+.01);ctx.lineTo(cx,U-.045);ctx.lineTo(L+w*.78,U+.01);ctx.stroke();
+  ctx.fillStyle='#4a3020';ctx.beginPath();ctx.arc(cx,U-.045,.011,0,7);ctx.fill();
+  // kehyksen neljä listaa: valo tulee ylhäältä
+  const bar=(col,...p)=>{ctx.fillStyle=col;ctx.beginPath();p.forEach(([a,b])=>ctx.lineTo(a,b));ctx.closePath();ctx.fill();},R=L+w,D=U+h,ir=R-f,id=D-f;
+  bar('#c9984c',[L,U],[R,U],[ir,iu],[il,iu]);bar('#a87636',[L,U],[il,iu],[il,id],[L,D]);bar('#8a5c28',[R,U],[R,D],[ir,id],[ir,iu]);bar('#744a20',[L,D],[il,id],[ir,id],[R,D]);
+  ctx.save();ctx.beginPath();ctx.rect(il,iu,iw,ih);ctx.clip();ctx.translate(il,iu);ctx.scale(iw,ih);
+  const el=(col,a,b,c,d)=>{ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(a,b,c,d,0,0,7);ctx.fill();},ar=iw/ih,m=rm.id%4;
+  const sky=(a,b)=>{const g=ctx.createLinearGradient(0,0,0,1);g.addColorStop(0,a);g.addColorStop(1,b);ctx.fillStyle=g;ctx.fillRect(0,0,1,1);};
+  const hill=(col,a,b,c)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(0,1);ctx.lineTo(0,a);ctx.quadraticCurveTo(.4,b,1,c);ctx.lineTo(1,1);ctx.fill();};
+  if(m===0){sky('#9cc3cc','#e6dcb4');el('#e9bd58',.76,.26,.1,.1*ar);hill('#86a582',.62,.3,.66);hill('#5f8a56',.86,.5,.74);} // kesämaisema
+  else if(m===1){sky('#6d5a78','#a98386');el('#d58a92',.5,1,.24,.34);el('#d58a92',.5,.5,.2,.2*ar);for(const e of [.42,.58]){el('#fff3e0',e,.44,.065,.065*ar);el('#33241f',e,.45,.03,.03*ar);}
+    ctx.strokeStyle='#7d3f4a';ctx.lineWidth=.03;ctx.beginPath();ctx.arc(.5,.55,.08,.3,2.84);ctx.stroke();} // esi-isän muotokuva
+  else if(m===2){sky('#d9c79c','#c2a674');for(const [a,b,c] of [[.32,.4,'#c65f4e'],[.52,.28,'#dba646'],[.7,.44,'#a86a92']]){ctx.strokeStyle='#5f7d4c';ctx.lineWidth=.03;ctx.beginPath();ctx.moveTo(.51,.75);ctx.lineTo(a,b);ctx.stroke();for(let i=0;i<5;i++)el(c,a+Math.cos(i*1.257)*.07,b+Math.sin(i*1.257)*.07*ar,.055,.055*ar);el('#f3e2a4',a,b,.04,.04*ar);}
+    el('#5a7f92',.51,.83,.13,.17);} // kukkamaljakko
+  else{sky('#27365a','#6b6d92');el('#efe3b4',.28,.3,.11,.11*ar);el('#33436a',.34,.26,.09,.09*ar);for(const [a,b] of [[.55,.2],[.74,.36],[.88,.16],[.6,.45]])el('#f2ecd0',a,b,.018,.018*ar);hill('#3d5a55',.74,.5,.8);hill('#2c423f',.92,.72,.84);} // kuutamo
+  ctx.fillStyle='rgba(20,10,4,.28)';ctx.fillRect(0,0,1,.07);ctx.fillRect(0,0,.045,1); // kehyksen varjo kankaalla
+  ctx.fillStyle='rgba(255,250,225,.1)';ctx.beginPath();ctx.moveTo(.5,0);ctx.lineTo(.8,0);ctx.lineTo(.4,1);ctx.lineTo(.1,1);ctx.fill();ctx.restore();
+  ink(.009,'rgba(50,28,12,.85)');ctx.strokeRect(il,iu,iw,ih);ink(.016);ctx.beginPath();ctx.roundRect(L,U,w,h,.008);ctx.stroke();
 }
+function drawChandelier(rm,cx,top,k,lt){ // kristallikruunu: kattoruusuke, ketju, messinkihaarat, kynttilät ja kristallinauhat
+  const on=lt>0,sw=Math.sin(T*.9+rm.id)*.022;
+  lampList.push({x:cx,y:top+.26*k,lit:lt*.6});if(on)lights.push({x:cx,y:top+.3*k,r:1.35*k,a:.45*lt,glow:0});
+  if(on){const glow=(gx,gy,r,sy,col,a)=>{ctx.save();ctx.translate(gx,gy);ctx.scale(1,sy);const g=ctx.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,`rgba(${col},${a*lt})`);g.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.restore();};
+    glow(cx,top+.2*k,.62*k,.8,'255,226,150',.3*(1-.45*nightAmt()));glow(cx-.12,top+.87,.6*k,.12,'255,232,165',.4);} // hehku seinällä ja valoläikkä lattialla
+  ctx.save();ctx.translate(cx,top);ctx.scale(k,k);
+  ctx.fillStyle='#8f6a30';ctx.beginPath();ctx.ellipse(0,0,.085,.028,0,0,Math.PI);ctx.fill();ink(.012);ctx.stroke();
+  ctx.rotate(sw);
+  ctx.lineWidth=.01;ctx.strokeStyle='#6d4e22';for(let i=0;i<4;i++){ctx.beginPath();ctx.ellipse(0,.04+i*.026,i%2?.005:.01,.016,0,0,7);ctx.stroke();}
+  const brass=ctx.createLinearGradient(-.2,0,.2,0);brass.addColorStop(0,'#8a6428');brass.addColorStop(.42,'#e2bd66');brass.addColorStop(1,'#80591f');
+  const drop=(x,y,l,i)=>{const tw=on?Math.sin(T*2.6+i*1.9+rm.id)*.5+.5:0;ctx.fillStyle=on?`rgba(${222+25*tw|0},${228+18*tw|0},${222+20*tw|0},.88)`:'rgba(165,175,180,.8)';
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+l*.3,y+l*.55);ctx.lineTo(x,y+l);ctx.lineTo(x-l*.3,y+l*.55);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(84,76,72,.75)';ctx.lineWidth=.007;ctx.stroke();
+    if(tw>.93){ctx.strokeStyle='rgba(255,255,240,.9)';ctx.lineWidth=.007;const q=.03;ctx.beginPath();ctx.moveTo(x-q,y+l*.5);ctx.lineTo(x+q,y+l*.5);ctx.moveTo(x,y+l*.5-q);ctx.lineTo(x,y+l*.5+q);ctx.stroke();}};
+  // kristallinauhat ketjun juuresta haarojen päihin
+  ctx.strokeStyle='rgba(238,240,228,.75)';ctx.lineWidth=.011;ctx.setLineDash([.001,.017]);ctx.lineCap='round';ctx.beginPath();for(const d of [-1,1]){ctx.moveTo(0,.145);ctx.quadraticCurveTo(d*.07,.25,d*.185,.262);}ctx.stroke();ctx.setLineDash([]);
+  // haarat ja runko
+  for(const [lw,col] of [[.03,INK],[.017,brass]]){ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.beginPath();for(const d of [-1,1]){ctx.moveTo(0,.29);ctx.bezierCurveTo(d*.07,.36,d*.18,.35,d*.19,.268);ctx.moveTo(0,.285);ctx.quadraticCurveTo(d*.075,.335,d*.095,.268);}ctx.stroke();}
+  ctx.fillStyle=brass;ctx.beginPath();ctx.moveTo(-.014,.135);ctx.quadraticCurveTo(-.045,.2,-.015,.235);ctx.quadraticCurveTo(-.05,.28,0,.325);ctx.quadraticCurveTo(.05,.28,.015,.235);ctx.quadraticCurveTo(.045,.2,.014,.135);ctx.closePath();ctx.fill();ink(.012);ctx.stroke();
+  // kynttilät
+  for(const [i,px] of [-.19,-.095,.095,.19].entries()){ctx.fillStyle='#f6ead0';ctx.fillRect(px-.011,.212,.022,.05);ink(.008,'rgba(42,35,32,.7)');ctx.strokeRect(px-.011,.212,.022,.05);
+    ctx.fillStyle=brass;ctx.beginPath();ctx.ellipse(px,.265,.029,.01,0,0,7);ctx.fill();ink(.009);ctx.stroke();
+    if(on){const fl=Math.sin(T*8+i*2.2+rm.id)*.004;ctx.fillStyle='rgba(255,214,110,.35)';ctx.beginPath();ctx.arc(px,.19,.036,0,7);ctx.fill();ctx.fillStyle='#ffc24a';ctx.beginPath();ctx.moveTo(px-.013,.2);ctx.quadraticCurveTo(px-.01+fl,.176,px+fl,.158);ctx.quadraticCurveTo(px+.012+fl,.178,px+.013,.2);ctx.quadraticCurveTo(px,.216,px-.013,.2);ctx.fill();ctx.fillStyle='#fff6d2';ctx.beginPath();ctx.ellipse(px,.198,.006,.011,0,0,7);ctx.fill();}}
+  [[-.19,.276,.058],[-.13,.325,.062],[-.065,.33,.07],[0,.327,.092],[.065,.33,.07],[.13,.325,.062],[.19,.276,.058]].forEach(([a,b,l],i)=>drop(a,b,l,i));
+  ctx.restore();
+}
+// ====== Huoneen pinnat: piirretään kerran välimuistiin huonetyypeittäin ======
+const WALL_STYLE={keittio:'laatta',suurkeittio:'laatta',kylpy:'laatta',wc:'laatta',laakari:'laatta',olo:'raita',makuu:'raita',makuusali:'raita',takka:'raita',lasten:'kuvio',askartelu:'kuvio',juhlasali:'kuvio',
+  komero:'lauta',suurvarasto:'lauta',kellari:'lauta',sieni:'lauta',aarre:'kivi',salainen:'kivi',ulos:'lauta'};
+let roomC=new Map(),roomCS=0,silhouette=false; // silhouette: huonekaluista piirretään vain ääriviivat varjoa varten
+const roomScale=()=>Math.round(clamp(S0*DPR*1.5,48,160));
+function cached(key,W,draw){const q=roomScale();if(q!==roomCS){roomC.clear();roomCS=q;}let c=roomC.get(key);if(c)return c;
+  c=mkC(W*q,q);const o=ctx;ctx=c.getContext('2d');ctx.scale(q,q);try{draw(q);}finally{ctx=o;}roomC.set(key,c);return c;}
+function roomBack(type,W){return cached(type+W,W,q=>{
+  const n=parseInt(ROOMS[type].wall.slice(1),16),wall='#'+mix3([n>>16,n>>8&255,n&255],[118,76,44],.3).map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),style=WALL_STYLE[type]||'raita',R=mulberry(type.length*31+W);
+  const g=ctx.createLinearGradient(0,0,0,.86);g.addColorStop(0,shade(wall,-.12));g.addColorStop(.35,shade(wall,.05));g.addColorStop(1,shade(wall,-.14));ctx.fillStyle=g;ctx.fillRect(0,0,W,1);
+  const line='rgba(60,35,18,.16)',hi='rgba(255,250,230,.13)';
+  if(style==='raita'){for(let i=0;i<W*8;i++){ctx.fillStyle=i%2?hi:'rgba(60,35,18,.045)';ctx.fillRect(i*.125,0,.125,.66);}}
+  else if(style==='kuvio'){for(let j=0;j<4;j++)for(let i=0;i<W*5;i++){const px=.1+i*.2+(j%2)*.1,py=.12+j*.15;ctx.fillStyle=(i+j)%2?'rgba(255,250,235,.3)':'rgba(90,45,70,.13)';ctx.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4,r=k%2?.01:.027;ctx.lineTo(px+Math.cos(a)*r,py+Math.sin(a)*r);}ctx.fill();}}
+  else if(style==='laatta'){for(let j=0;j<7;j++)for(let i=-1;i<W*6;i++){const px=i/6+(j%2)/12,py=j*.125;ctx.fillStyle=R()<.5?`rgba(255,255,255,${R()*.16})`:`rgba(60,40,25,${R()*.07})`;ctx.fillRect(px,py,1/6,.125);ctx.fillStyle=hi;ctx.fillRect(px+.012,py+.012,.14,.01);}
+    ctx.strokeStyle=line;ctx.lineWidth=.009;ctx.beginPath();for(let j=0;j<7;j++){ctx.moveTo(0,j*.125);ctx.lineTo(W,j*.125);for(let i=0;i<=W*6;i++){const px=i/6+(j%2)/12;ctx.moveTo(px,j*.125);ctx.lineTo(px,j*.125+.125);}}ctx.stroke();}
+  else if(style==='lauta'){for(let j=0;j<6;j++){const py=j*.145;ctx.fillStyle=`rgba(70,40,18,${.03+R()*.1})`;ctx.fillRect(0,py,W,.145);ctx.fillStyle='rgba(50,28,12,.3)';ctx.fillRect(0,py,W,.009);ctx.fillStyle=hi;ctx.fillRect(0,py+.009,W,.009);
+      ctx.strokeStyle='rgba(70,40,18,.16)';ctx.lineWidth=.007;for(let k=0;k<W*2;k++){const px=R()*W,yy=py+.03+R()*.09;ctx.beginPath();ctx.moveTo(px,yy);ctx.quadraticCurveTo(px+.12,yy+.014,px+.2+R()*.2,yy);ctx.stroke();}
+      const jx=R()*W;ctx.fillStyle='rgba(50,28,12,.3)';ctx.fillRect(jx,py,.009,.145);for(const d of [-.025,.03]){ctx.beginPath();ctx.arc(jx+d,py+.07,.007,0,7);ctx.fill();}}}
+  else for(let j=0;j<6;j++){let px=-R()*.2;while(px<W){const w=.2+R()*.16;ctx.beginPath();ctx.roundRect(px+.007,j*.145+.007,w-.014,.131,.03);ctx.fillStyle=R()<.5?`rgba(255,245,225,${.03+R()*.11})`:`rgba(30,15,20,${.03+R()*.11})`;ctx.fill();ctx.strokeStyle='rgba(35,20,20,.26)';ctx.lineWidth=.011;ctx.stroke();px+=w;}}
+  if(style==='raita'||style==='kuvio'){ // puolipaneeli ja lista
+    const p=ctx.createLinearGradient(0,.66,0,.86);p.addColorStop(0,shade(wall,-.2));p.addColorStop(1,shade(wall,-.34));ctx.fillStyle=p;ctx.fillRect(0,.66,W,.2);
+    for(let i=0;i<W*4;i++){ctx.strokeStyle='rgba(50,28,12,.24)';ctx.lineWidth=.01;ctx.strokeRect(i*.25+.035,.705,.18,.11);ctx.fillStyle=hi;ctx.fillRect(i*.25+.035,.815,.18,.009);}
+    ctx.fillStyle=shade(wall,.02);ctx.fillRect(0,.645,W,.026);ctx.fillStyle='rgba(50,28,12,.35)';ctx.fillRect(0,.671,W,.011);}
+  if(W>=3)bigHall(0,0,W,wall);
+  // lattia etuviistosta: seinän juuressa jalkalista
+  const stone=style==='kivi',tile=style==='laatta',F=.865,fl=ctx.createLinearGradient(0,F,0,.97);fl.addColorStop(0,stone?'#5d5049':tile?'#9c8a76':'#7d5230');fl.addColorStop(1,stone?'#7c6c60':tile?'#c3b198':'#ad7a49');ctx.fillStyle=fl;ctx.fillRect(0,F,W,1-F);
+  ctx.strokeStyle='rgba(45,24,10,.3)';ctx.lineWidth=.009;ctx.beginPath();for(let i=-1;i<=W*5+1;i++){const a=i/5;ctx.moveTo(a,F);ctx.lineTo(W/2+(a-W/2)*1.12,1);}if(tile||stone){ctx.moveTo(0,.905);ctx.lineTo(W,.905);}ctx.stroke();
+  ctx.fillStyle=shade(wall,-.4);ctx.fillRect(0,F-.032,W,.032);ctx.fillStyle='rgba(255,245,220,.16)';ctx.fillRect(0,F-.032,W,.007);ctx.fillStyle='rgba(30,14,5,.35)';ctx.fillRect(0,F,W,.014);
+  // huonekalujen pehmeä varjo seinälle ja lattialle
+  const sil=mkC(W*q,q),main=ctx,nl=lights.length;ctx=sil.getContext('2d');ctx.scale(q,q);silhouette=true;
+  try{FURN[type](0,0,.93,{id:0,type,use:0,leaves:0,food:0,grow:0,cook:0},W);}finally{silhouette=false;lights.length=nl;}
+  ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='source-in';ctx.fillStyle='#231006';ctx.fillRect(0,0,sil.width,sil.height);ctx=main;
+  ctx.globalAlpha=.034;for(let i=0;i<12;i++){const a=i*Math.PI/6,d=i%2?.012:.026;ctx.drawImage(sil,.045+Math.cos(a)*d,.028+Math.sin(a)*d,W,1);}ctx.globalAlpha=1;
+});}
+function roomShade(W){return cached('varjo'+W,W,()=>{ // nurkat ja katonraja hämärtyvät: kalusteet ja taulut jäävät samaan valoon
+  let g=ctx.createLinearGradient(0,0,0,.3);g.addColorStop(0,'rgba(38,18,8,.5)');g.addColorStop(1,'rgba(38,18,8,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,.3);
+  for(const d of [0,1]){g=ctx.createLinearGradient(d?W:0,0,d?W-.3:.3,0);g.addColorStop(0,'rgba(38,18,8,.48)');g.addColorStop(1,'rgba(38,18,8,0)');ctx.fillStyle=g;ctx.fillRect(d?W-.3:0,0,.3,1);}
+  ctx.strokeStyle='rgba(38,18,8,.55)';ctx.lineWidth=.035;ctx.beginPath();ctx.roundRect(.04,.04,W-.08,.92,.23);ctx.stroke();
+});}
 function bigHall(x,y,W,wall){ // kolmen ruudun sali: holvikaaret ja puupilarit erottavat sen tavallisesta huoneesta
   ctx.fillStyle=shade(wall,-.18);ctx.globalAlpha=.55;
   for(let i=0;i<W;i++){ctx.beginPath();ctx.moveTo(x+i+.06,y+.42);ctx.quadraticCurveTo(x+i+.5,y+.06,x+i+.94,y+.42);ctx.lineTo(x+i+.94,y);ctx.lineTo(x+i+.06,y);ctx.closePath();ctx.fill();}
@@ -1781,10 +1861,11 @@ const FURN={
     const h=Math.min(.45,.06+n*.012);ctx.fillStyle='#f2c94c';ctx.beginPath();ctx.moveTo(x+.9,fy);ctx.quadraticCurveTo(x+1.22,fy-h*2,x+1.55,fy);ctx.closePath();ctx.fill();ink(.022);ctx.stroke();
     ctx.fillStyle='#ffe58a';for(let i=0;i<Math.min(9,2+Math.floor(n/3));i++){const cr=mulberry(i*7+3),cx=x+1+cr()*.45,cy=fy-.03-cr()*h*1.2;ctx.beginPath();ctx.ellipse(cx,cy,.05,.025,0,0,7);ctx.fill();ink(.012);ctx.stroke();}
     // jalusta ja jalokivi
-    box(x+1.62,fy-.4,.22,.4,'#c9b8a0',.02);const tw=Math.sin(T*3)*.5+.5;ctx.font='.26px sans-serif';ctx.textAlign='center';ctx.fillText('💎',x+1.73,fy-.46);
-    ctx.fillStyle=`rgba(255,255,255,${.4+.5*tw})`;ctx.beginPath();ctx.arc(x+1.8,fy-.6,.025,0,7);ctx.fill();ctx.textAlign='left';
-    ctx.font=`.17px 'Patrick Hand',cursive`;ctx.fillStyle=INK;ctx.textAlign='center';ctx.fillText(n+' 💰',x+1.22,y+.38);ctx.textAlign='left';},
+    box(x+1.62,fy-.26,.22,.26,'#c9b8a0',.02);const tw=Math.sin(T*3)*.5+.5;ctx.font='.26px sans-serif';ctx.textAlign='center';ctx.fillText('💎',x+1.73,fy-.29);
+    ctx.fillStyle=`rgba(255,255,255,${.4+.5*tw})`;ctx.beginPath();ctx.arc(x+1.8,fy-.43,.025,0,7);ctx.fill();ctx.textAlign='left';if(silhouette)return;
+    ctx.font=`.17px 'Patrick Hand',cursive`;ctx.fillStyle=INK;ctx.textAlign='center';ctx.fillText(n+' 💰',x+1.18,y+.43);ctx.textAlign='left';},
   ulos(x,y,fy){
+    if(silhouette)return;
     const g=ctx.createLinearGradient(0,y,0,fy);g.addColorStop(0,'rgba(255,240,170,.55)');g.addColorStop(1,'rgba(255,240,170,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x+.7,y);ctx.lineTo(x+1.3,y);ctx.lineTo(x+1.55,fy);ctx.lineTo(x+.45,fy);ctx.closePath();ctx.fill();
     ctx.strokeStyle='#8a5a30';ctx.lineWidth=.05;ctx.beginPath();for(const d of [-.2,.2]){ctx.moveTo(x+1+d,y);ctx.lineTo(x+1+d,fy);}ctx.stroke();
     ctx.lineWidth=.035;ctx.beginPath();for(let yy=y+.1;yy<fy;yy+=.2){ctx.moveTo(x+.8,yy);ctx.lineTo(x+1.2,yy);}ctx.stroke();
@@ -1820,7 +1901,7 @@ const FURN={
       dots(x+.17+ox,fy-.72,.66,.1,c1);dots(x+.17+ox,fy-.32,.66,.1,c2);ctx.beginPath();ctx.moveTo(x+.12+ox,fy-.75);ctx.lineTo(x+.12+ox,fy);ctx.moveTo(x+.9+ox,fy-.75);ctx.lineTo(x+.9+ox,fy);ink(.035);ctx.stroke();}},
   suurvarasto(x,y,fy,rm,W){
     if(W>=3){FURN.komero(x,y,fy,{leaves:Math.min(30,rm.leaves||0)});bigCrates(x+2,fy,Math.max(0,(rm.leaves||0)-30));
-      ctx.font=`.18px 'Patrick Hand',cursive`;ctx.fillStyle=INK;ctx.textAlign='center';ctx.fillText((rm.leaves||0)+'/80',x+2.5,y+.29);ctx.textAlign='left';return;}
+      box(x+2.29,fy-.38,.42,.17,'#f3e3bd',.02);ctx.font=`.15px 'Patrick Hand',cursive`;ctx.fillStyle=INK;ctx.textAlign='center';ctx.fillText((rm.leaves||0)+'/80',x+2.5,fy-.245);ctx.textAlign='left';return;}
     FURN.komero(x,y,fy,{leaves:Math.ceil((rm.leaves||0)*30/80)});
     ctx.font=`.18px 'Patrick Hand',cursive`;ctx.fillStyle=INK;ctx.textAlign='center';ctx.fillText((rm.leaves||0)+'/80',x+1,y+.34);ctx.textAlign='left';},
   keittio(x,y,fy,rm){
@@ -1855,12 +1936,12 @@ const FURN={
     ctx.beginPath();ctx.moveTo(x+.3,fy-.32);ctx.lineTo(x+.78,fy-.32);ctx.quadraticCurveTo(x+.8,fy-.12,x+.62,fy-.1);ctx.lineTo(x+.6,fy);ctx.lineTo(x+.38,fy);ctx.lineTo(x+.38,fy-.12);ctx.quadraticCurveTo(x+.3,fy-.16,x+.3,fy-.32);ctx.closePath();ctx.fillStyle='#ffffff';ctx.fill();ink(.03);ctx.stroke();
     box(x+.28,fy-.36,.54,.05,'#e8eef2',.02);
     // paperirulla
-    ctx.beginPath();ctx.arc(x+1.0,fy-.5,.07,0,7);ctx.fillStyle='#fff';ctx.fill();ink(.022);ctx.stroke();ctx.beginPath();ctx.arc(x+1.0,fy-.5,.025,0,7);ctx.fillStyle='#c9b48a';ctx.fill();
-    ctx.fillStyle='#fff';ctx.fillRect(x+1.03,fy-.5,.045,.14);ink(.016);ctx.strokeRect(x+1.03,fy-.5,.045,.14);
+    ctx.beginPath();ctx.arc(x+1.0,fy-.31,.06,0,7);ctx.fillStyle='#fff';ctx.fill();ink(.022);ctx.stroke();ctx.beginPath();ctx.arc(x+1.0,fy-.31,.022,0,7);ctx.fillStyle='#c9b48a';ctx.fill();
+    ctx.fillStyle='#fff';ctx.fillRect(x+1.02,fy-.31,.04,.13);ink(.016);ctx.strokeRect(x+1.02,fy-.31,.04,.13);
     // lavuaari ja peili
-    box(x+1.34,fy-.4,.34,.1,'#ffffff',.04);box(x+1.47,fy-.3,.08,.3,'#d9dde2',.02);
-    ctx.beginPath();ctx.ellipse(x+1.51,fy-.66,.11,.13,0,0,7);ctx.fillStyle='#d8f0f7';ctx.fill();ink(.025);ctx.stroke();
-    ink(.022);ctx.beginPath();ctx.moveTo(x+1.51,fy-.4);ctx.lineTo(x+1.51,fy-.47);ctx.lineTo(x+1.57,fy-.47);ctx.stroke();
+    box(x+1.24,fy-.4,.34,.1,'#ffffff',.04);box(x+1.37,fy-.3,.08,.3,'#d9dde2',.02);
+    ctx.beginPath();ctx.ellipse(x+1.31,fy-.59,.08,.11,0,0,7);ctx.fillStyle='#d8f0f7';ctx.fill();ink(.025);ctx.stroke();
+    ink(.022);ctx.beginPath();ctx.moveTo(x+1.41,fy-.4);ctx.lineTo(x+1.41,fy-.47);ctx.lineTo(x+1.47,fy-.47);ctx.stroke();
     if(rm.use>0){ctx.font='.17px sans-serif';ctx.textAlign='center';ctx.fillStyle='#c0392b';ctx.fillText('Varattu',x+1,y+.34);ctx.textAlign='left';}
   },
   kylpy(x,y,fy,rm){
@@ -1869,7 +1950,7 @@ const FURN={
     for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(x+.35+i*.18,fy-.37-Math.abs(Math.sin(T*2+i))*.05,.04,0,7);ctx.fillStyle='rgba(255,255,255,.95)';ctx.fill();ink(.012);ctx.stroke();}
     ink(.03);ctx.beginPath();ctx.moveTo(x+1.0,fy-.36);ctx.lineTo(x+1.0,fy-.7);ctx.lineTo(x+.85,fy-.7);ctx.stroke();ctx.beginPath();ctx.moveTo(x+.78,fy-.66);ctx.lineTo(x+.92,fy-.66);ctx.stroke();
     if(rm.use>0){ink(.018,'#3b8fd1');for(let i=0;i<4;i++){const yy=fy-.62+((T*1.5+i*.25)%1)*.25;ctx.beginPath();ctx.moveTo(x+.8+i*.03,yy);ctx.lineTo(x+.8+i*.03,yy+.05);ctx.stroke();}}
-    box(x+1.4,fy-.35,.32,.35,'#f7f1e3');ctx.beginPath();ctx.ellipse(x+1.56,fy-.62,.12,.15,0,0,7);ctx.fillStyle='#d8f0f7';ctx.fill();ink(.025);ctx.stroke();
+    box(x+1.24,fy-.35,.32,.35,'#f7f1e3');box(x+1.2,fy-.36,.4,.05,'#ffffff',.02);ctx.beginPath();ctx.ellipse(x+1.31,fy-.54,.09,.12,0,0,7);ctx.fillStyle='#d8f0f7';ctx.fill();ink(.025);ctx.stroke();
   },
   kellari(x,y,fy){
     const cap=waterCap(),fill=clamp(G.vesi/cap,0,1);
@@ -1891,14 +1972,14 @@ const FURN={
     for(const ox of [.25,1.1]){ctx.beginPath();ctx.arc(x+ox,fy-.05,.045,0,7);ctx.fillStyle='#fff';ctx.fill();ink(.02);ctx.stroke();}
     ctx.beginPath();ctx.moveTo(x+.2,fy-.32);ctx.lineTo(x+.2,fy-.55);ink(.035);ctx.stroke();box(x+.25,fy-.44,.2,.12,'#fff',.05);
     dots(x+.48,fy-.42,.6,.1,'#f6d05a');
-    box(x+1.35,fy-.7,.36,.36,'#fff',.05);ctx.fillStyle='#e74c3c';ctx.fillRect(x+1.49,fy-.65,.08,.26);ctx.fillRect(x+1.40,fy-.56,.26,.08);
+    box(x+1.22,fy-.62,.28,.28,'#fff',.04);ctx.fillStyle='#e74c3c';ctx.fillRect(x+1.33,fy-.58,.06,.2);ctx.fillRect(x+1.26,fy-.51,.2,.06);
     box(x+1.4,fy-.18,.3,.18,'#8e5a2b',.04);
   },
   olo(x,y,fy){
     box(x+.18,fy-.3,.45,.3,'#5aa7c9',.06);box(x+.14,fy-.5,.12,.5,'#4a90b0',.05);box(x+.55,fy-.5,.12,.5,'#4a90b0',.05);box(x+.2,fy-.62,.4,.22,'#4a90b0',.06);
     box(x+1.0,fy-.22,.7,.22,'#c4935d',.03);box(x+1.07,fy-.6,.56,.36,'#333',.04);
     ctx.fillStyle=`hsl(${(T*40)%360},55%,62%)`;ctx.fillRect(x+1.11,fy-.56,.48,.28);
-    ink(.02);ctx.beginPath();ctx.moveTo(x+1.25,fy-.6);ctx.lineTo(x+1.18,fy-.72);ctx.moveTo(x+1.45,fy-.6);ctx.lineTo(x+1.52,fy-.72);ctx.stroke();
+    ink(.02);ctx.beginPath();ctx.moveTo(x+1.29,fy-.6);ctx.lineTo(x+1.22,fy-.68);ctx.moveTo(x+1.37,fy-.6);ctx.lineTo(x+1.43,fy-.68);ctx.stroke();
   },
   askartelu(x,y,fy){
     ink(.03);ctx.beginPath();ctx.moveTo(x+.25,fy);ctx.lineTo(x+.5,fy-.72);ctx.lineTo(x+.75,fy);ctx.moveTo(x+.5,fy-.72);ctx.lineTo(x+.5,fy);ctx.stroke();
@@ -1910,7 +1991,7 @@ const FURN={
   },
   takka(x,y,fy){
     lights.push({x:x+.62,y:fy-.22,r:1.9,a:.85});
-    const gl=ctx.createRadialGradient(x+.62,fy-.2,0,x+.62,fy-.2,1.1);gl.addColorStop(0,'rgba(255,170,70,.45)');gl.addColorStop(1,'rgba(255,170,70,0)');ctx.fillStyle=gl;ctx.fillRect(x,y,2,1);
+    const gl=ctx.createRadialGradient(x+.62,fy-.2,0,x+.62,fy-.2,1.1);gl.addColorStop(0,'rgba(255,170,70,.45)');gl.addColorStop(1,'rgba(255,170,70,0)');ctx.fillStyle=gl;if(!silhouette)ctx.fillRect(x,y,2,1);
     box(x+.24,fy-.62,.76,.62,'#a39b8e',.07);
     ink(.014,'rgba(60,50,45,.55)');ctx.beginPath();for(const [a,b,c2,d] of [[.24,-.42,.36,-.42],[.88,-.42,1,-.42],[.24,-.22,.36,-.22],[.88,-.22,1,-.22],[.3,-.52,.3,-.62],[.94,-.32,.94,-.42],[.3,-.12,.3,-.22],[.94,-.1,.94,0]]){ctx.moveTo(x+a,fy+b);ctx.lineTo(x+c2,fy+d);}ctx.stroke();
     ctx.beginPath();ctx.moveTo(x+.36,fy);ctx.lineTo(x+.36,fy-.32);ctx.quadraticCurveTo(x+.62,fy-.52,x+.88,fy-.32);ctx.lineTo(x+.88,fy);ctx.closePath();ctx.fillStyle='#2a1a14';ctx.fill();ink(.025);ctx.stroke();
@@ -1923,7 +2004,7 @@ const FURN={
   },
   salainen(x,y,fy){
     const fl=.6+Math.sin(T*8)*.1+Math.sin(T*13)*.05;
-    const g=ctx.createRadialGradient(x+.5,fy-.35,0,x+.5,fy-.35,.9);g.addColorStop(0,`rgba(255,190,90,${.5*fl})`);g.addColorStop(1,'rgba(255,190,90,0)');ctx.fillStyle=g;ctx.fillRect(x,y,2,1);
+    const g=ctx.createRadialGradient(x+.5,fy-.35,0,x+.5,fy-.35,.9);g.addColorStop(0,`rgba(255,190,90,${.5*fl})`);g.addColorStop(1,'rgba(255,190,90,0)');ctx.fillStyle=g;if(!silhouette)ctx.fillRect(x,y,2,1);
     lights.push({x:x+.49,y:fy-.32,r:1.15,a:.75});box(x+.45,fy-.25,.08,.25,'#f5ecd5',.02);ctx.beginPath();ctx.ellipse(x+.49,fy-.32,.035,.07*fl+.02,0,0,7);ctx.fillStyle='#ffb52e';ctx.fill();
     box(x+.75,fy-.32,.55,.32,'#9a6431',.04);ctx.beginPath();ctx.moveTo(x+.75,fy-.2);ctx.lineTo(x+1.3,fy-.2);ink(.03);ctx.stroke();box(x+.98,fy-.24,.09,.1,'#f1c40f',.02);
     for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(x+1.45+(i%3)*.1,fy-.05-Math.floor(i/3)*.08,.05,0,7);ctx.fillStyle='#f6c945';ctx.fill();ink(.02);ctx.stroke();}
@@ -2154,7 +2235,7 @@ function drawLight(na){
   const glow=(x,y,r,col,a)=>{const gg=ctx.createRadialGradient(x,y,0,x,y,r);gg.addColorStop(0,`rgba(${col},${a})`);gg.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=gg;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();};
   const ga=.08+.26*na;
   for(const p of lampList)if(p.lit>0)glow(p.x,p.y,.85,'255,200,110',ga*(.5+p.lit*.5));
-  for(const p of lights)glow(p.x,p.y,p.r*.8,'255,170,80',ga*(.8+.2*Math.sin(T*9)));
+  for(const p of lights)if(p.glow!==0)glow(p.x,p.y,p.r*.8,'255,170,80',ga*(.8+.2*Math.sin(T*9)));
   for(const w of lampers)glow(w.x,w.y-.15,.7,'255,235,150',.1+.26*na);
   if(SHAFT>=0)glow(SHAFT+.5,SKY+lift.y+.4,.6,'255,220,140',.06+.24*na);
   if(!rainy){const a=.2*day+.07*na,col=na>.5?'190,210,255':'255,240,170';const s2=ctx.createLinearGradient(0,SKY,0,SKY+4.2);s2.addColorStop(0,`rgba(${col},${a})`);s2.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=s2;shaftPath(ctx);ctx.fill();}
@@ -2249,7 +2330,8 @@ function render(){
   drawSky();
   ctx.drawImage(backC,0,0,COLS,H);
   drawCaveBacks();
-  for(const rm of G.rooms)drawRoom(rm);
+  {const vx=camX/S,vy=camY/S-SKY,vw=viewW/S,vh=viewH/S,m=2; // vain näkyvät huoneet; reunavara, jotta valot yltävät ruudun ulkopuolelta
+    for(const rm of G.rooms)if(rm.c<vx+vw+m&&rm.c+RW(rm)>vx-m&&rm.r<vy+vh+m&&rm.r+1>vy-m)drawRoom(rm);}
   drawShaft();
   ctx.drawImage(groundC,0,0,COLS,H);
   drawCaveHints();
