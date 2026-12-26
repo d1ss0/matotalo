@@ -217,7 +217,7 @@ const ROOMS={
   suihku:{name:'Suihkulähde',ic:'⛲',gem:8,special:true,desc:'Suihkulähde nurmelle. Pinnalla lehtiä hakevat madot ilahtuvat sen lähellä. Talvella vesi jäätyy, ja keväällä suihku käynnistyy taas.',hint:'Napauta nurmea tai taivasta kohdasta, johon haluat suihkulähteen.'},
   juhla:{name:'Talvijuhla',ic:'🎊',cost:6,need:null,special:true,desc:'Koristele yksi huone talvijuhlaa varten. Juhlaa vietetään toisen talvipäivän iltana. Lumilyhdyt 🏮 ja juhlaruoka 🍲 tekevät juhlasta vielä hienomman.',hint:'Napauta talvella huonetta, jossa haluat juhlia. Koristeet voi siirtää toiseen huoneeseen ilmaiseksi.'},
   juhannus:{name:'Juhannuskokko',ic:'🌼',cost:6,need:null,special:true,desc:'Juhannusta juhlitaan nurmella kokon ympärillä toisen kesäpäivän iltana. Kokkopuut 🪵, kukkaseppeleet 🌼 ja juhlaruoka 🍲 tekevät juhlasta hienomman, ja mitä hienompi juhla, sitä kauemmin juhlamieli 💛 kestää.',hint:'Napauta nurmea sisäänkäynnin läheltä. Kokon voi siirtää ilmaiseksi ennen juhlaa.'},
-  salainen:{name:'Salainen huone',ic:'🗝️',cost:18,need:null,wall:'#4d3f5c',desc:'Turvapaikka: madot piiloutuvat tänne rastaan ja myyrän ajaksi. Mahtuu 4 matoa.'},
+  salainen:{name:'Salainen huone',ic:'🗝️',cost:18,need:null,wall:'#4d3f5c',desc:'Piilo, johon myyrä ei pääse. Mahtuu 4 matoa. Kun salaisia huoneita on kaksi, niiden välille avautuu salakäytävä: madot oikaisevat sitä pitkin talon päästä päähän.'},
 };
 const NEEDS={ruoka:{ic:'🍃',n:'Ruoka'},kosteus:{ic:'💧',n:'Kosteus'},lepo:{ic:'💤',n:'Lepo'},ilo:{ic:'🎈',n:'Ilo'},terveys:{ic:'❤️',n:'Terveys'}};
 const NEED_ROOM={ruoka:['keittio','suurkeittio','sieni'],kosteus:['kylpy'],lepo:['makuu','makuusali','olo'],ilo:['askartelu','olo','takka','juhlasali'],terveys:['laakari']};
@@ -254,6 +254,7 @@ const SFX={
   digSavi:()=>{const k=.85+rnd()*.3;noise(.24,{vol:.5,freq:300*k,slide:.45,q:4});tone(120*k,.2,{vol:.2,slide:.45});},
   digSyva:()=>{const k=.85+rnd()*.3;noise(.07,{vol:.35,freq:2600*k,type:'bandpass',q:2});tone(1250*k,.07,{type:'triangle',vol:.09,slide:.7});noise(.28,{vol:.4,freq:240,slide:.5,at:.03});},
   muru:()=>noise(.07,{vol:.07+rnd()*.05,freq:350+rnd()*500}),
+  ovi:()=>{noise(.22,{vol:.16,freq:260,q:3,slide:1.6});tone(150,.18,{type:'triangle',vol:.09,slide:1.3});},
   build:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.26,{type:'triangle',vol:.14,at:i*.07}));noise(.18,{vol:.12,freq:1400});},
   thud:()=>{tone(130,.22,{vol:.3,slide:.5});noise(.12,{vol:.18,freq:420});},
   pop:()=>tone(620,.12,{vol:.14,slide:1.7}),
@@ -462,13 +463,24 @@ const WELL_IC=`<img class="emo" alt="" src="data:image/svg+xml,${encodeURICompon
 const openTop=c=>inB(0,c)&&(G.grid[0][c].t==='shaft'||G.grid[0][c].t==='well'||roofHole(c));
 function adjWalk(r,c){return DIRS.some(([dr,dc])=>walk(r+dr,c+dc));}
 function acrossWell(r,c){return r>=1&&((wellAt(r,c-1)&&walk(r,c-2))||(wellAt(r,c+1)&&walk(r,c+2)));} // kaivetaan kaivon yli: syntyy silta
+// Salakäytävä yhdistää kaikki salaiset huoneet toisiinsa. Sen ovi on huoneen oikeanpuoleisessa ruudussa.
+const PASS_V=1.1,DOOR_X=.68,secretRooms=()=>G.rooms.filter(r=>r.type==='salainen');
+const passLen=(r,c,r2,c2)=>2+Math.ceil((Math.abs(r-r2)+Math.abs(c-c2))/4); // käytävän pituus askelina: pitkä matka oikenee, lyhyt ei
+const secretDoor=(r,c)=>{const rm=roomAt(r,c);return !!rm&&rm.type==='salainen'&&c===rm.c+1;};
+const viaPassage=(r,c,r2,c2)=>secretDoor(r,c)&&secretDoor(r2,c2)&&(Math.abs(r-r2)+Math.abs(c-c2)>1||(r!==r2&&hasFloor(Math.min(r,r2),c)&&!ladderAt(Math.min(r,r2),c)));
 function bfs(sr,sc,goal,pass=walkB){
   if(!inB(sr,sc))return null;
   const prev=new Int16Array(ROWS*COLS).fill(-2);const q=[sr*COLS+sc];prev[q[0]]=-1;
-  for(let qi=0;qi<q.length;qi++){
+  const sec=secretRooms(),dist=sec.length>1?new Int16Array(ROWS*COLS):null,late=[]; // late: salakäytävien päät, joihin päästään vasta käytävän pituuden jälkeen
+  for(let qi=0;qi<q.length||late.length;qi++){
+    while(late.length){let m=0;for(let i=1;i<late.length;i++)if(late[i][0]<late[m][0])m=i;
+      if(qi<q.length&&late[m][0]>dist[q[qi]])break;
+      const [d,nk,from]=late.splice(m,1)[0];if(prev[nk]===-2){prev[nk]=from;dist[nk]=d;q.splice(qi,0,nk);}}
+    if(qi>=q.length)break;
     const k=q[qi],r=(k/COLS)|0,c=k%COLS;
     if(qi>0&&goal(r,c)){const p=[];let x=k;while(x!==-1&&prev[x]!==-1){p.push([(x/COLS)|0,x%COLS]);x=prev[x];}return p.reverse();}
-    for(const [dr,dc] of DIRS){const nr=r+dr,nc=c+dc;if(!inB(nr,nc)||!pass(nr,nc))continue;if(dr&&typeof hasFloor==='function'){const tr=Math.min(r,nr);if(hasFloor(tr,c)&&!ladderAt(tr,c))continue;}const nk=nr*COLS+nc;if(prev[nk]!==-2)continue;prev[nk]=k;q.push(nk);}
+    for(const [dr,dc] of DIRS){const nr=r+dr,nc=c+dc;if(!inB(nr,nc)||!pass(nr,nc))continue;if(dr&&typeof hasFloor==='function'){const tr=Math.min(r,nr);if(hasFloor(tr,c)&&!ladderAt(tr,c))continue;}const nk=nr*COLS+nc;if(prev[nk]!==-2)continue;prev[nk]=k;if(dist)dist[nk]=dist[k]+1;q.push(nk);}
+    if(dist&&secretDoor(r,c))for(const o of sec)if(prev[o.r*COLS+o.c+1]===-2)late.push([dist[k]+passLen(r,c,o.r,o.c+1),o.r*COLS+o.c+1,k]);
   }
   return null;
 }
@@ -632,7 +644,7 @@ function tryFetch(w,forced,raw){
 function routeOut(w,x,ok=()=>true){
   let best=null;
   for(const e of exits()){if(!ok(e))continue;const p=e.lift?route(w,(rr,cc)=>rr===0&&cc===SHAFT):route(w,(rr,cc)=>roomAt(rr,cc)===e.rm);if(!p)continue;
-    const cost=p.reduce((a,[rr,cc])=>a+(cc===SHAFT&&G.grid[rr][cc].t==='shaft'?.5:1),0)+Math.abs(x-e.x)+(e.lift?2:0);
+    const cost=p.reduce((a,[rr,cc],i)=>{const [r0,c0]=i?p[i-1]:wCell(w);return a+(viaPassage(r0,c0,rr,cc)?passLen(r0,c0,rr,cc):cc===SHAFT&&G.grid[rr][cc].t==='shaft'?.5:1);},0)+Math.abs(x-e.x)+(e.lift?2:0);
     if(!best||cost<best.cost)best={p,cost};}
   return best&&best.p;
 }
@@ -720,6 +732,7 @@ function missingNeed(nd,noFood){
   toast(map[nd]);
 }
 function inDanger(w){if(!threat())return false;const [r]=wCell(w);if(G.ev.type==='rastas')return (w.state==='surface'&&!safeX(w.x))||(w.state==='waitLift'&&w.liftFrom===-1&&!safeX(SHAFT+.5));return !!mole&&Math.hypot(w.x-mole.x,w.y-mole.y)<3.5;}
+const unseen=w=>w.state==='ride'||w.state==='sala'; // hississä tai salakäytävässä
 function shelterCount(id,except){return G.worms.filter(w=>w!==except&&((w.state==='hide'&&w.room===id)||(w.intent==='hide'&&w.goalRoom===id))).length;}
 const insp=w=>(w.insp||0)>G.time; // askartelusta saatu into
 function startUse(w,rm){
@@ -809,13 +822,13 @@ function updateWorm(w,dt){
     const [r,c0]=wCell(w);
     {const dr=roomAt(r,c0);if(dr&&dr.deco&&w.state!=='surface'){if(dr.deco.taulu)n.ilo+=.35*dt;if(dr.deco.kruunu)n.ilo+=.7*dt;}
      if(w.state==='surface'&&fountains().some(f=>Math.abs(w.x-(f+.5))<2.5)){n.ilo+=1.5*dt;if(!w.thought&&rnd()<dt*.15)think(w,'😊',1.5);}}
-    if(flooded(r)&&w.state!=='ride'){n.ilo-=1.5*dt;n.terveys-=0.7*dt;}
+    if(flooded(r)&&!unseen(w)){n.ilo-=1.5*dt;n.terveys-=0.7*dt;}
     // vessahätä ja sotkut
     if(!w.baby){w.wc=(w.wc||0)+.9*k*dt;
       if(w.wc>=100&&['idle','walk','cook'].includes(w.state))accident(w);}
-    if(G.mess&&G.mess.length&&w.state!=='surface'&&w.state!=='ride'){let cnt=0;for(const q of G.mess)if(Math.abs(q.y-w.y)<.5&&Math.abs(q.x-w.x)<1.4)cnt++;
+    if(G.mess&&G.mess.length&&w.state!=='surface'&&!unseen(w)){let cnt=0;for(const q of G.mess)if(Math.abs(q.y-w.y)<.5&&Math.abs(q.x-w.x)<1.4)cnt++;
       if(cnt){cnt=Math.min(cnt,3);n.kosteus-=.7*cnt*dt;n.ilo-=.6*cnt*dt;w.yuckT=(w.yuckT||0)+dt;if(w.yuckT>7&&!w.thought){w.yuckT=0;think(w,'🤢',2);}}}
-    w.cold=w.state==='surface'?SNOW>.5:(w.state!=='ride'&&coldAt(r,c0));
+    w.cold=w.state==='surface'?SNOW>.5:(!unseen(w)&&coldAt(r,c0));
     if(w.cold){n.ilo-=.9*dt;n.lepo-=.4*dt;n.terveys-=.25*dt;w.coldT=(w.coldT||0)+dt;if(w.coldT>6&&!w.thought){w.coldT=0;think(w,'🥶',2);}
       if(!toastSeen.cold||G.time-toastSeen.cold>90){toastSeen.cold=G.time;toast('🥶 Madoilla on kylmä! Kaiva käytäviä ja huoneita pakkasrajan ❄️ alle tai rakenna takkahuone 🔥.');}}
     if(n.ruoka<8||n.kosteus<8)n.terveys-=0.7*dt;else if(n.terveys<100)n.terveys+=(sleeping?.3:.04)*dt;
@@ -824,7 +837,7 @@ function updateWorm(w,dt){
   // nälkä ja kylmä tappavat, jos ne jatkuvat pitkään; vanhuus tulee aikanaan
   w.starveT=Math.max(0,(w.starveT||0)+(n.ruoka<8?dt:-2*dt));
   w.freezeT=Math.max(0,(w.freezeT||0)+(w.cold?dt:-2*dt));
-  if(w.state!=='ride'&&w.state!=='waitLift'){
+  if(!unseen(w)&&w.state!=='waitLift'){
     if(w.starveT>STARVE_T){killWorm(w,'nalka');return;}
     if(w.freezeT>FREEZE_T){killWorm(w,'kylma');return;}
     if(!w.baby&&w.age>w.life&&w.state!=='surface'){killWorm(w,'ika');return;}
@@ -833,7 +846,7 @@ function updateWorm(w,dt){
   if(w.freezeT>FREEZE_T*.5&&(!toastSeen.freeze||G.time-toastSeen.freeze>40)){toastSeen.freeze=G.time;think(w,'🆘',4);showBanner(`🆘 ${w.name} palelee pahasti ja voi kuolla! Tarvitaan lämmin paikka.`,'danger',6);}
   if(insp(w)&&rnd()<dt*1.6)parts.push({x:w.x+(rnd()-.5)*.3,y:w.y-.35,vx:(rnd()-.5)*.6,vy:-.6-rnd()*.5,t:.6,col:'#ffe066'});
   w.age+=dt;if(w.baby){if(w.age>BABY_AGE){w.baby=false;w.name=NAMES[G.nameIdx++%NAMES.length];think(w,'🎉',2.5);floats.push({x:w.x,y:w.y-.5,txt:w.name+' kasvoi!',t:2,col:'#a2308f'});w.shift='day';assignShifts();}}
-  if(n.terveys<=0&&!['faint','ride','surface'].includes(w.state)){
+  if(n.terveys<=0&&!['faint','ride','sala','surface'].includes(w.state)){
     if(w.state==='use'){const rm=roomById(w.room);if(rm)rm.use=Math.max(0,rm.use-1);}
     for(const kk of kitchens())if(kk.cook===w.id)kk.cook=0;
     w.state='faint';w.timer=8;w.path=[];w.room=0;w.intent=null;think(w,'😵',8);}
@@ -859,6 +872,10 @@ function updateWorm(w,dt){
       if(rm.leaves<=0||w.shiftT>50||low||sleepTime(w)||inDanger(w)||broken(rm)){rm.cook=0;w.state='idle';w.timer=.3;w.room=0;}
       break;}
     case 'juhla':festWorm(w,dt);break;
+    case 'sala':w.tun.t+=dt;if(w.tun.t>=w.tun.dur){w.tun=null;sfx('ovi',.3);
+        if(threat()&&G.ev.type==='myyra'&&w.intent!=='hide'){w.state='idle';w.timer=0;w.path=[];w.intent=null;}
+        else w.state='walk';}
+      break;
     case 'waitLift':moveToward(w,w.waitX,SKY+w.liftFrom+FLOOR,dt*1.1);break;
     case 'ride':{const riders=G.worms.filter(o=>o.state==='ride');const i=riders.indexOf(w);w.slot=i;
       w.x=SHAFT+.5+(i-(riders.length-1)/2)*.17;w.y=SKY+lift.y+.62;break;}
@@ -891,6 +908,11 @@ function updateWorm(w,dt){
       const [r,c]=w.path[0];
       if(!walkB(r,c)){w.path=[];w.intent=null;w.state='idle';w.timer=.2;break;}
       const [cr,cc]=wCell(w);
+      if(viaPassage(cr,cc,r,c)){ // salaovesta sisään; mato on jo perillä toisessa päässä, mutta näkyy vasta matka-ajan kuluttua
+        if(moveToward(w,cc+DOOR_X,SKY+cr+FLOOR,dt*1.1)){const p=cellPoint(r,c);w.tun={x:w.x,y:w.y,t:0,dur:passLen(cr,cc,r,c)/PASS_V};
+          w.x=c+DOOR_X;w.y=p.y;resetTrail(w);w.path.shift();w.state='sala';sfx('ovi',.3);}
+        break;}
+      if(Math.abs(r-cr)+Math.abs(c-cc)>1){w.path=[];w.intent=null;w.state='idle';w.timer=.2;break;} // salakäytävä katosi matkan varrelta
       if(cc===SHAFT&&c===SHAFT&&r!==cr&&G.grid[cr][cc].t==='shaft'&&G.grid[r][c].t==='shaft'){
         // hissin vuoro: odotetaan kuilun vieressä
         let j=0;while(j+1<w.path.length&&w.path[j+1][1]===SHAFT&&G.grid[w.path[j+1][0]][SHAFT].t==='shaft')j++;
@@ -953,7 +975,7 @@ const EVTXT={
   kuivuus:{warn:'☀️ Aurinko alkaa paahtaa… kuiva kausi tulossa!',act:'🌵 Kuivuus! Madot kuivuvat. Kylpyhuone ja vesivarasto auttavat, metsän varjo vähän.',dur:28,cls:'',short:'🌵 Kuivuus'},
   suoja:{warn:'🌤️ Sää lauhtuu… suojasää tulossa.',act:'💧 Suojasää! Lumi sulaa, ja sulamisvesi valuu kaivoihin.',dur:22,cls:'',short:'💧 Lumi sulaa'},
   rastas:{warn:'🐦 Rastas laskeutuu nurmikolle!',act:'🐦 Rastas vaanii nurmikolla! Lehtien haku on tauolla – maan alla madot ovat turvassa. Napauta lintua ajaaksesi sen pois.',dur:18,cls:'danger',short:'🐦 Rastas! Napauta sitä'},
-  myyra:{warn:'🐾 Myyrä lähestyy puutarhan laidalta!',act:'🐾 Myyrä tulee! Napauta myyrää neljästi ajaaksesi sen pois.',dur:24,cls:'danger',short:'🐾 Myyrä! Napauta sitä'},
+  myyra:{warn:'🐾 Myyrä lähestyy puutarhan laidalta!',act:'🐾 Myyrä tulee! Madot tarvitsevat piilon 🗝️. Napautus hidastaa myyrää hetkeksi.',dur:24,cls:'danger',short:'🐾 Myyrä! Napautus hidastaa'},
 };
 function startEvent(){
   const late=isNight()||dayT()>DAYLIGHT-30;
@@ -977,7 +999,7 @@ function activateEvent(){
     bird={x:clamp(CX+.5+sd*9,-1,COLS+1),tx:prey?clamp(prey.x,.5,COLS-.5):freeX(CX-2.5+rnd()*6),hp:3,peckT:.4,peck:0,leave:false,hop:0,dir:-sd,fly:true,arrive:true,alt:1};}
   if(e.type==='myyra'){const left=rnd()<.5;let cl=COLS,ch=0;for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<COLS;cc++)if(walk(rr,cc)&&!G.grid[rr][cc].mole){cl=Math.min(cl,cc);ch=Math.max(ch,cc);} // talon rajat ilman myyrän omia käytäviä
     if(cl>ch){cl=CX-1;ch=CX+1;}
-    const base={vy:0,step:null,falling:false,hp:4,hitT:0,leave:false,dir:left?1:-1,dig:0};
+    const base={vy:0,step:null,falling:false,slowT:-9,hits:0,hitT:0,leave:false,dir:left?1:-1,dig:0};
     const ec=left?Math.max(0,cl-2):Math.min(COLS-1,ch+2);
     // 1) matojen omaa koloa pitkin, 2) maan alta sivusta jos talo on aivan laidassa, 3) muuten nurmea pitkin ja oma kolo
     const stairs=G.rooms.filter(r=>r.type==='ulos'&&!broken(r)).sort((a,b)=>left?a.c-b.c:b.c-a.c)[0];
@@ -1008,13 +1030,15 @@ function activateEvent(){
       w.state='idle';w.timer=rnd()*.5;w.path=[];w.intent=null;}}
 }
 function endEvent(){
-  const t=G.ev.type;G.ev=null;G.nextEvent=(45+rnd()*30)*(seasonI()===3?1.5:seasonI()===2?.65:1);
+  const t=G.ev.type,won=t==='myyra'&&!!mole&&!mole.leave&&!mole.hits;if(won)G.stats.moleOff=(G.stats.moleOff||0)+1;
+  G.ev=null;G.nextEvent=(45+rnd()*30)*(seasonI()===3?1.5:seasonI()===2?.65:1);
   if(bird)bird.leave=true;if(mole)mole.leave=true;
-  showBanner({suoja:'❄️ Pakkanen palasi.',sade:'🌤️ Sade loppui.',kuivuus:'🌦️ Kuiva kausi päättyi.',rastas:'🐦 Rastas lensi pois.',myyra:'🐾 Myyrä kaivautui pois. Sen käytävät päästävät sadevettä sisään – paikkaa ne mullalla 🧱.'}[t],'good',t==='myyra'?6:4);
+  showBanner({suoja:'❄️ Pakkanen palasi.',sade:'🌤️ Sade loppui.',kuivuus:'🌦️ Kuiva kausi päättyi.',rastas:'🐦 Rastas lensi pois.',myyra:(won?'🎉 Myyrä lähti nälkäisenä: kaikki madot pysyivät turvassa! Sen':'🐾 Myyrä kaivautui pois. Sen')+' käytävät päästävät sadevettä sisään – paikkaa ne mullalla 🧱.'}[t],'good',t==='myyra'?6:4);
 }
 // Myyrä saalistaa: se valitsee lähimmän madon ja pysyy sen perässä. Jos madot ovat piilossa, se menee tuhoamaan lähintä huonetta, mieluiten ruokavarastoa.
+const MOLE_SLOW=3,MOLE_REST=3,MOLE_K=.3; // napautuksen vaikutus ja toipuminen (s) sekä hidastuneen myyrän vauhti
 function molePickGoal(m,forceRandom){
-  const ws=G.worms.filter(w=>!w.dead&&!['hide','ride','surface','waitLift'].includes(w.state));
+  const ws=G.worms.filter(w=>!w.dead&&!['hide','ride','sala','surface','waitLift'].includes(w.state));
   const rms=G.rooms.filter(r=>r.type!=='salainen'&&r.type!=='ulos'&&!broken(r));
   const dist=(x,y)=>Math.hypot(x-m.x,(y-m.y)*1.5);
   if(forceRandom){for(let k=0;k<20;k++){const r=1+Math.floor(rnd()*(ROWS-1)),c=clamp(Math.floor(m.x)+Math.floor((rnd()-.5)*8),0,COLS-1);const cell=G.grid[r][c];if(cell.t==='rock'||cell.t==='well'||(cell.room&&roomById(cell.room)?.type==='salainen'))continue;m.goal={r,c};break;}m.goalT=3;if(!m.goal)m.goal={r:1,c:CX};return;}
@@ -1027,7 +1051,7 @@ function moleMove(tx,ty,dt){
   if(!m.leave&&inB(mr,mc)){
     const key=mr*COLS+mc;if(key!==m.lastKey){m.lastKey=key;m.stuckT=0;}else m.stuckT=(m.stuckT||0)+dt;
     m.goalT=(m.goalT||0)-dt;m.boldT=Math.max(0,(m.boldT||0)-dt);
-    let gx=null,gy=null;if(m.goal){if(m.goal.worm){const w=G.worms.find(o=>o.id===m.goal.worm);if(w&&!['hide','ride','surface','waitLift'].includes(w.state)){gx=w.x;gy=w.y-.3;}}else{gx=m.goal.c+.5;gy=SKY+m.goal.r+.62;}}
+    let gx=null,gy=null;if(m.goal){if(m.goal.worm){const w=G.worms.find(o=>o.id===m.goal.worm);if(w&&!['hide','ride','sala','surface','waitLift'].includes(w.state)){gx=w.x;gy=w.y-.3;}}else{gx=m.goal.c+.5;gy=SKY+m.goal.r+.62;}}
     const reached=gx!==null&&Math.hypot(gx-m.x,gy-m.y)<.4;
     if(gx===null||m.goalT<=0||(reached&&!m.goal.worm&&m.goalT<6)||m.stuckT>2.5){if(m.stuckT>2.5){m.boldT=3;m.stuckT=0;}molePickGoal(m,m.boldT>0);
       if(m.goal.worm){const w=G.worms.find(o=>o.id===m.goal.worm);gx=w.x;gy=w.y-.3;}else{gx=m.goal.c+.5;gy=SKY+m.goal.r+.62;}}
@@ -1109,6 +1133,7 @@ function updateEvents(dt){
   }
   // myyrä
   if(mole){
+    mole.slowT-=dt;if(mole.slowT>0&&!mole.leave)dt*=MOLE_K; // hidastuneen myyrän aika kulkee hitaammin: kulku, kaivaminen ja iskut
     mole.hitT-=dt;mole.dig+=dt;if(mole.leave&&!mole.run){mole.leaveT=(mole.leaveT||0)+dt;if(mole.leaveT>1.2&&mole.x>-5){for(let i=0;i<14;i++)parts.push({x:mole.x,y:mole.y,vx:(rnd()-.5)*3,vy:-rnd()*2.5,t:.8,col:'#a0683a'});mole.x=-9;}}
     if(mole.run){const R=mole.run,sd=mole.x<CX+.5?-1:1;mole.y=SKY-.38;
       if(rnd()<dt*9)parts.push({x:mole.x,y:SKY-.05,vx:-mole.dir*rnd()*1.5,vy:-rnd()*1.2,t:.4,col:'#8fae5a'});
@@ -1135,7 +1160,7 @@ function updateEvents(dt){
     mole.popT=Math.max(0,(mole.popT||0)-dt);
     let tx,ty;
     if(mole.leave){tx=mole.x<CX+.5?-2:COLS+2;ty=mole.y;}
-    else{const t=G.worms.filter(w=>w.state!=='hide'&&w.state!=='ride'&&w.state!=='surface').sort((a,b)=>Math.hypot(a.x-mole.x,a.y-mole.y)-Math.hypot(b.x-mole.x,b.y-mole.y))[0];
+    else{const t=G.worms.filter(w=>w.state!=='hide'&&!unseen(w)&&w.state!=='surface').sort((a,b)=>Math.hypot(a.x-mole.x,a.y-mole.y)-Math.hypot(b.x-mole.x,b.y-mole.y))[0];
       if(t){tx=t.x;ty=t.y-.3;}else{tx=mole.x;ty=mole.y;}}
     moleMove(tx,ty,dt);
     {const mr=Math.floor(mole.y-SKY),mc=Math.floor(mole.x),mrm=roomAt(mr,mc);
@@ -1144,7 +1169,7 @@ function updateEvents(dt){
         if(!was&&broken(mrm)){toast(`💥 Myyrä rikkoi huoneen: ${ROOMS[mrm.type].name}! Korjaa se 🧱 Korjaa-työkalulla.`);floats.push({x:RCX(mrm),y:SKY+mrm.r+.3,txt:'💥 Rikki!',t:1.8,col:'#c0392b'});
           if(isKit(mrm.type)){mrm.leaves=Math.floor(mrm.leaves/2);mrm.food=Math.floor(mrm.food/2);mrm.cook=0;}}}}
     if(mole.leave&&(mole.x<-1.5||mole.x>COLS+1.5))mole=null;
-    else if(!mole.leave&&mole.hitT<=0){for(const w of G.worms){if(w.dead||w.state==='hide'||w.state==='ride'||w.state==='surface')continue;if(Math.hypot(w.x-mole.x,w.y-.28-mole.y)<.6){mole.hitT=1.6;w.needs.terveys-=34;w.needs.ilo-=15;think(w,'😣',2);floats.push({x:w.x,y:w.y-.5,txt:'Auts!',t:1.4,col:'#c0392b'});
+    else if(!mole.leave&&mole.hitT<=0){for(const w of G.worms){if(w.dead||w.state==='hide'||unseen(w)||w.state==='surface')continue;if(Math.hypot(w.x-mole.x,w.y-.28-mole.y)<.6){mole.hitT=1.6;mole.hits++;w.needs.terveys-=34;w.needs.ilo-=15;think(w,'😣',2);floats.push({x:w.x,y:w.y-.5,txt:'Auts!',t:1.4,col:'#c0392b'});
       if(w.needs.terveys<=0){killWorm(w,'myyra');break;}
       if(w.state!=='waitLift'){if(w.state==='use'){const rm=roomById(w.room);if(rm)rm.use=Math.max(0,rm.use-1);}for(const kk of kitchens())if(kk.cook===w.id)kk.cook=0;w.state='idle';w.timer=0;w.path=[];w.intent=null;}break;}}}
     }
@@ -2183,10 +2208,33 @@ const FURN={
     const g=ctx.createRadialGradient(x+.5,fy-.35,0,x+.5,fy-.35,.9);g.addColorStop(0,`rgba(255,190,90,${.5*fl})`);g.addColorStop(1,'rgba(255,190,90,0)');ctx.fillStyle=g;if(!silhouette)ctx.fillRect(x,y,2,1);
     lights.push({x:x+.49,y:fy-.32,r:1.15,a:.75});box(x+.45,fy-.25,.08,.25,'#f5ecd5',.02);ctx.beginPath();ctx.ellipse(x+.49,fy-.32,.035,.07*fl+.02,0,0,7);ctx.fillStyle='#ffb52e';ctx.fill();
     box(x+.75,fy-.32,.55,.32,'#9a6431',.04);ctx.beginPath();ctx.moveTo(x+.75,fy-.2);ctx.lineTo(x+1.3,fy-.2);ink(.03);ctx.stroke();box(x+.98,fy-.24,.09,.1,'#f1c40f',.02);
-    for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(x+1.45+(i%3)*.1,fy-.05-Math.floor(i/3)*.08,.05,0,7);ctx.fillStyle='#f6c945';ctx.fill();ink(.02);ctx.stroke();}
+    for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(x+1.37+(i%2)*.02,fy-.05-i*.075,.05,0,7);ctx.fillStyle='#f6c945';ctx.fill();ink(.02);ctx.stroke();}
+    drawSecretDoor(x+1+DOOR_X,fy);
     ink(.035,'#c8ccd2');ctx.beginPath();ctx.moveTo(x+.2,fy);ctx.lineTo(x+.38,fy-.55);ctx.stroke();ink(.03);ctx.beginPath();ctx.moveTo(x+.25,fy-.2);ctx.lineTo(x+.38,fy-.14);ctx.stroke();
   },
 };
+function drawSecretDoor(cx,fy){ // salakäytävän suu: laudoitettu, kunnes talossa on toinen salainen huone
+  const w=.17,h=.52,arch=(a,b)=>{ctx.beginPath();ctx.moveTo(cx-a,fy);ctx.lineTo(cx-a,fy-b+a);ctx.arc(cx,fy-b+a,a,Math.PI,0);ctx.lineTo(cx+a,fy);ctx.closePath();};
+  arch(w+.055,h+.055);ctx.fillStyle='#8d8496';ctx.fill();ink(.025);ctx.stroke();
+  ink(.014,'rgba(42,35,32,.6)');ctx.beginPath();for(const q of [.12,.25])for(const sd of [-1,1]){ctx.moveTo(cx+sd*w,fy-q);ctx.lineTo(cx+sd*(w+.055),fy-q);}
+  for(let i=1;i<5;i++){const a=Math.PI*(1+i/5);ctx.moveTo(cx+Math.cos(a)*w,fy-h+w+Math.sin(a)*w);ctx.lineTo(cx+Math.cos(a)*(w+.055),fy-h+w+Math.sin(a)*(w+.055));}ctx.stroke();
+  arch(w,h);
+  if(secretRooms().length>1){const g=ctx.createRadialGradient(cx,fy-.2,.02,cx,fy-.2,.34);g.addColorStop(0,'#6b4a22');g.addColorStop(1,'#120b10');ctx.fillStyle=g;ctx.fill();ink(.022);ctx.stroke();
+    lights.push({x:cx,y:fy-.25,r:.5,a:.55});
+    ink(.03,'#7a4e28');ctx.beginPath();for(let k=0;k<3;k++){ctx.moveTo(cx-w+.03+k*.02,fy-.03-k*.07);ctx.lineTo(cx+w-.03-k*.02,fy-.03-k*.07);}ctx.stroke();} // askelmat pimeään
+  else{ctx.fillStyle='#1d141c';ctx.fill();ink(.022);ctx.stroke();ctx.save();arch(w,h);ctx.clip();
+    for(const [q,r] of [[.12,.1],[.27,-.12],[.41,.07]]){ctx.save();ctx.translate(cx,fy-q);ctx.rotate(r);box(-w-.04,-.045,w*2+.08,.09,'#9a6431',.01);ctx.restore();}ctx.restore();}
+}
+const tunPos=w=>{const k=clamp(w.tun.t/w.tun.dur,0,1),e=k*k*(3-2*k);return{x:w.tun.x+(w.x-w.tun.x)*e,y:w.tun.y+(w.y-w.tun.y)*e-.3};}; // missä kohdassa salakäytävää mato on
+function drawPassages(){ // salakäytävä näkyy vain, kun siellä kuljetaan: pisteviiva reitistä ja madon lyhty
+  const line=(x0,y0,x1,y1,a)=>{ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.lineCap='round';
+    ctx.setLineDash([.01,.24]);ctx.strokeStyle=`rgba(24,14,16,${.45*a})`;ctx.lineWidth=.1;ctx.stroke();ctx.strokeStyle=`rgba(255,214,130,${.75*a})`;ctx.lineWidth=.055;ctx.stroke();ctx.setLineDash([]);};
+  if(tool==='salainen'){const s=secretRooms();for(let i=0;i<s.length;i++)for(let j=i+1;j<s.length;j++)line(s[i].c+1+DOOR_X,SKY+s[i].r+.64,s[j].c+1+DOOR_X,SKY+s[j].r+.64,.8);}
+  for(const w of G.worms){if(w.state!=='sala'||!w.tun)continue;const p=tunPos(w),a=Math.min(1,w.tun.t*3,(w.tun.dur-w.tun.t)*3);line(w.tun.x,w.tun.y-.3,w.x,w.y-.3,a);
+    ctx.save();ctx.translate(p.x,p.y+Math.sin(T*9)*.02);ctx.scale(1.5,1.5);ctx.globalAlpha=a;
+    ctx.beginPath();ctx.arc(0,-.12,.05,Math.PI,0);ink(.022);ctx.stroke();box(-.075,-.11,.15,.2,'#ffcf5a',.03);ctx.beginPath();ctx.moveTo(0,-.11);ctx.lineTo(0,.09);ink(.014);ctx.stroke();
+    ctx.restore();lights.push({x:p.x,y:p.y,r:.9,a:.8*a});}
+}
 function dots(x,y,w,h,col){ctx.beginPath();ctx.roundRect(x,y,w,h,.04);ctx.fillStyle=col;ctx.fill();ink(.025);ctx.stroke();ctx.fillStyle='rgba(42,35,32,.55)';for(let i=0;i<w/.09;i++){ctx.beginPath();ctx.arc(x+.05+i*.09,y+h/2+((i%2)-.5)*.03,.013,0,7);ctx.fill();}}
 function drawLeafMini(x,y,s){ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.ellipse(0,0,s*.6,s*.3,-.3,0,7);ctx.fillStyle='#4cbf86';ctx.fill();ink(.02);ctx.stroke();ctx.restore();}
 
@@ -2374,7 +2422,7 @@ function drawMoleEmerge(){ // multa halkeilee ja pullistuu, reikä kasvaa ja lop
   ctx.restore();ctx.lineCap='butt';}
 function drawMole(){
   const m=mole;ctx.save();ctx.translate(m.x,m.y);ctx.scale(m.dir||1,1);if(m.popT>0){const q=1-m.popT/.35;ctx.scale(.4+.6*q,.4+.6*q);}if(m.falling)ctx.rotate(Math.sin(T*12)*.3);ctx.scale(.024,.024);
-  const ph=T*10,bob=Math.sin(ph)*.8;
+  const ph=m.dig*10,bob=Math.sin(ph)*.8;
   const g=ctx.createRadialGradient(-4,-6,2,0,0,22);g.addColorStop(0,'#8a7d86');g.addColorStop(1,'#4d434b');
   ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(-2,bob,19,12,0,0,7);ctx.fill();ctx.strokeStyle='#1c171b';ctx.lineWidth=2;ctx.stroke();
   ctx.strokeStyle='rgba(220,220,230,.18)';ctx.lineWidth=.8;for(let i=0;i<12;i++){const a=i/12*Math.PI*2;ctx.beginPath();ctx.moveTo(-2+Math.cos(a)*12,bob+Math.sin(a)*7);ctx.lineTo(-2+Math.cos(a)*16,bob+Math.sin(a)*9.5);ctx.stroke();}
@@ -2382,6 +2430,8 @@ function drawMole(){
   for(const [ox,pp] of [[8,0],[2,Math.PI]]){const sn=Math.sin(ph+pp)*(m.step&&m.step.dig?1:.4);ctx.save();ctx.translate(ox,bob+9);ctx.rotate(.5+sn*.5);ctx.fillStyle='#ffb3ae';ctx.beginPath();ctx.ellipse(4,0,6.5,3.6,0,0,7);ctx.fill();ctx.strokeStyle='#7a3a32';ctx.lineWidth=1.2;ctx.stroke();
     for(let k=-1;k<=1;k++){ctx.beginPath();ctx.moveTo(8,k*1.6);ctx.lineTo(11.5,k*2.3);ctx.stroke();}ctx.restore();}
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(10,bob-4,2.8,0,7);ctx.fill();ctx.strokeStyle='#1c171b';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#111';ctx.beginPath();ctx.arc(10.9,bob-4,1.3,0,7);ctx.fill();
+  if(m.slowT>0&&!m.leave)for(let i=0;i<4;i++){const a=T*4+i*Math.PI/2,sx=8+Math.cos(a)*13,sy=-17+Math.sin(a)*4;ctx.beginPath(); // tähdet kiertävät hidastuneen myyrän päätä
+    for(let j=0;j<10;j++){const q=j*Math.PI/5-Math.PI/2,R=j%2?1.6:3.8;ctx.lineTo(sx+Math.cos(q)*R,sy+Math.sin(q)*R);}ctx.closePath();ctx.fillStyle='#ffd84d';ctx.fill();ctx.strokeStyle='#8a5a10';ctx.lineWidth=.9;ctx.stroke();}
   ctx.restore();
 }
 function drawLight(na){
@@ -2400,7 +2450,7 @@ function drawLight(na){
   for(const p of lampList)if(p.lit>0)hole(p.x,p.y+.2,1.25,.45+.5*p.lit);
   for(const p of lights)hole(p.x,p.y,p.r,p.a);
   if(SHAFT>=0)hole(SHAFT+.5,SKY+lift.y+.5,.95,.75);
-  const lampers=G.worms.filter(w=>isNight()&&!feasting(w)&&!w.baby&&w.state!=='sleep'&&w.state!=='ride'&&w.state!=='faint');
+  const lampers=G.worms.filter(w=>isNight()&&!feasting(w)&&!w.baby&&w.state!=='sleep'&&!unseen(w)&&w.state!=='faint');
   for(const w of lampers)hole(w.x,w.y-.2,.95,.7);
   // päivänvalo (tai kuunvalo) kuilun suusta
   const shaftPath=c=>{c.beginPath();c.moveTo(SHAFT+.05,SKY);c.lineTo(SHAFT+.95,SKY);c.lineTo(SHAFT+1.3,SKY+4.5);c.lineTo(SHAFT-.3,SKY+4.5);c.closePath();};
@@ -2515,6 +2565,7 @@ function render(){
   const ev=G.ev&&G.ev.phase==='active'?G.ev.type:'';
   if(ev==='kuivuus'){ctx.fillStyle='rgba(255,220,140,.12)';ctx.fillRect(0,SKY,COLS,ROWS);}
   drawFloors();
+  drawPassages();
   drawFlood();
   drawBridges();
   drawDebris();
@@ -2529,7 +2580,7 @@ function render(){
     for(const [oy,rx,ry] of [[-.035,.1,.042],[-.095,.072,.038],[-.148,.042,.032]]){ctx.beginPath();ctx.ellipse(x,y+oy,rx,ry,0,0,7);ctx.fillStyle='#8a5526';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=.02;ctx.stroke();}
     ctx.strokeStyle='rgba(120,150,60,.75)';ctx.lineWidth=.016;for(const d of [-1,1]){ctx.beginPath();for(let i=0;i<=6;i++){const yy=y-.22-i*.035,xx=x+d*.07+Math.sin(T*3+i*1.2+d)*.022;if(i)ctx.lineTo(xx,yy);else ctx.moveTo(xx,yy);}ctx.stroke();}
     ctx.globalAlpha=1;}
-  for(const w of G.worms)if(w.state!=='ride'&&!w.dead)drawWorm(w,w.id===selWorm);
+  for(const w of G.worms)if(!unseen(w)&&!w.dead)drawWorm(w,w.id===selWorm);
   ghosts=ghosts.filter(g=>T-g.t0<4);
   for(const g of ghosts){const k=(T-g.t0)/4,x=g.x+Math.sin(k*9)*.08,y=g.y-k*1.3;ctx.globalAlpha=(1-k)*.85;
     ctx.fillStyle='#ffffff';ctx.beginPath();ctx.ellipse(x,y,.11,.16,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(x,y+.14,.13,.1,0,0,Math.PI);ctx.fill();
@@ -2710,9 +2761,10 @@ function tap(px,py){
   // lintu / myyrä / lehdet ensin
   if(bird&&!bird.leave&&Math.hypot(x-bird.x,y-(SKY-.4-(bird.alt||0)*.8))<.9){bird.hp--;sfx('whoosh');bird.peck=0;floats.push({x:bird.x,y:SKY-1,txt:bird.hp>0?'Hus!':'Hus hus!',t:1,col:'#c0392b'});
     if(bird.hp<=0){bird.leave=true;if(G.ev&&G.ev.type==='rastas')G.ev.t=Math.min(G.ev.t,.01);}else bird.tx=freeX(clamp(bird.x+(rnd()-.5)*4,.5,COLS-.5))??bird.x;return;}
-  if(mole&&!mole.leave&&Math.hypot(x-mole.x,y-mole.y)<.8){mole.hp--;sfx('whoosh');floats.push({x:mole.x,y:mole.y-.5,txt:mole.hp>0?'Hus!':'Pois siitä!',t:1,col:'#c0392b'});
-    for(let i=0;i<6;i++)parts.push({x:mole.x,y:mole.y,vx:(rnd()-.5)*3,vy:-rnd()*2,t:.6,col:'#ffd84d'});
-    if(mole.hp<=0){mole.leave=true;G.stats.moleOff=(G.stats.moleOff||0)+1;if(G.ev&&G.ev.type==='myyra')G.ev.t=Math.min(G.ev.t,.01);}return;}
+  if(mole&&!mole.leave&&Math.hypot(x-mole.x,y-mole.y)<.8){ // napautus hidastaa myyrää hetkeksi, mutta uusi napautus tehoaa vasta, kun se on toipunut
+    if(mole.slowT>-MOLE_REST){floats.push({x:mole.x,y:mole.y-.5,txt:mole.slowT>0?'Hidastuu jo!':'Ei tehoa vielä!',t:.8,col:'#6b5a4a'});return;}
+    mole.slowT=MOLE_SLOW;sfx('whoosh');floats.push({x:mole.x,y:mole.y-.5,txt:'Hus! 💫',t:1,col:'#c0392b'});
+    for(let i=0;i<6;i++)parts.push({x:mole.x,y:mole.y,vx:(rnd()-.5)*3,vy:-rnd()*2,t:.6,col:'#ffd84d'});return;}
   if(G.mess)for(const q of G.mess){if(Math.hypot(x-q.x,y-(q.y-.12))<.42){G.mess.splice(G.mess.indexOf(q),1);sfx('sparkle');floats.push({x:q.x,y:q.y-.4,txt:'Siivottu! ✨',t:1.4,col:'#2f9b6e'});
     for(let i=0;i<8;i++)parts.push({x:q.x,y:q.y-.1,vx:(rnd()-.5)*2.5,vy:-rnd()*2,t:.6,col:i%2?'#ffffff':'#bfe3ff'});return;}}
   if(G.piles)for(const q of G.piles){if(Math.hypot(x-q.x,y-(SKY-.25))<.6){
@@ -2789,7 +2841,7 @@ function tap(px,py){
     selWorm=0;
     if(bucket(x,y))return;
     if(inB(r,c)&&G.grid[r][c].room){const rm=roomById(G.grid[r][c].room),d=ROOMS[rm.type];const cook=rm.cook&&G.worms.find(o=>o.id===rm.cook);
-    toast(`<span class="t">${d.ic} ${d.name}</span><br>${d.desc}${rm.dmg>0?`<br>💥 Vaurioita ${Math.round(rm.dmg)} %${broken(rm)?' – rikki, ei toimi!':''} Korjaus ${Math.ceil(rm.dmg/10)} 🟫 (🧱 Korjaa).`:''}${isBedT(rm.type)?`<br>🛏️ Tilaa ${bedCap(rm)} madolle.`:rm.type==='salainen'?'<br>🗝️ Tilaa 4 madolle.':''}${isStore(rm.type)?`<br>🍃 ${rm.leaves}/${pcap(rm)} lehteä varastossa · multavarasto ${Math.floor(G.multa)}/${multaCap()} 🟫`:''}${rm.type==='sieni'?`<br>🍄 ${rm.food}/${fcap(rm)} sientä`+(G.multa>SIENI_MIN?'':` · kasvu odottaa, että multaa on yli ${SIENI_MIN} 🟫`):''}${isKit(rm.type)?`<br>🍃 ${rm.leaves}/${kcap(rm)} lehteä · 🍲 ${rm.food}/${fcap(rm)} annosta · kokki: ${cook?cook.name:'ei ketään'}`:''}${rm.deco?'<br>💛 '+(rm.deco.taulu&&rm.deco.kruunu?'Taulu ja kristallikruunu ilahduttavat':rm.deco.kruunu?'Kristallikruunu ilahduttaa':'Taulu ilahduttaa')+' täällä käyviä matoja.':''}`);}
+    toast(`<span class="t">${d.ic} ${d.name}</span><br>${d.desc}${rm.dmg>0?`<br>💥 Vaurioita ${Math.round(rm.dmg)} %${broken(rm)?' – rikki, ei toimi!':''} Korjaus ${Math.ceil(rm.dmg/10)} 🟫 (🧱 Korjaa).`:''}${isBedT(rm.type)?`<br>🛏️ Tilaa ${bedCap(rm)} madolle.`:rm.type==='salainen'?'<br>🗝️ Tilaa 4 madolle. '+(secretRooms().length>1?'Salakäytävä on auki.':'Rakenna toinen salainen huone, niin salakäytävä avautuu.'):''}${isStore(rm.type)?`<br>🍃 ${rm.leaves}/${pcap(rm)} lehteä varastossa · multavarasto ${Math.floor(G.multa)}/${multaCap()} 🟫`:''}${rm.type==='sieni'?`<br>🍄 ${rm.food}/${fcap(rm)} sientä`+(G.multa>SIENI_MIN?'':` · kasvu odottaa, että multaa on yli ${SIENI_MIN} 🟫`):''}${isKit(rm.type)?`<br>🍃 ${rm.leaves}/${kcap(rm)} lehteä · 🍲 ${rm.food}/${fcap(rm)} annosta · kokki: ${cook?cook.name:'ei ketään'}`:''}${rm.deco?'<br>💛 '+(rm.deco.taulu&&rm.deco.kruunu?'Taulu ja kristallikruunu ilahduttavat':rm.deco.kruunu?'Kristallikruunu ilahduttaa':'Taulu ilahduttaa')+' täällä käyviä matoja.':''}`);}
     else if(inB(r,c)&&G.grid[r][c].t==='shaft')toast('<span class="t">🛗 Hissi</span><br>Madot kulkevat hississä kerroksesta toiseen ja pinnalle hakemaan lehtiä, neljä kerrallaan. Isossa talossa hissi ruuhkautuu – rakenna lisää 🚪 portaita puiden lähelle.');
     else if(wellAt(r,c)){const wl=wellLevel();toast(`<span class="t">⟦K⟧ Kaivo</span><br>Sade täyttää kaivon, ja madot käyttävät vettä suoraan sieltä. Vesi vähenee hitaasti itsestään ja nopeammin kuivuudella. ${wellDepth(c)>GW_ROW?'Tämä kaivo yltää pohjaveteen, joten sen pohjalle tihkuu vettä ilman sadettakin.':'Jos kaivat kaivon '+(GW_ROW+1)+' ruudun syvyiseksi, se yltää pohjaveteen.'} Vettä on nyt ${Math.floor(G.vesi)} / ${waterCap()} 💧.`);}
     else hideInfo();
@@ -2828,7 +2880,12 @@ function tap(px,py){
     for(let i=0;i<8;i++)parts.push({x:c+.5,y:SKY+r+.5,vx:(rnd()-.5)*2,vy:-rnd()*1.5,t:.6,col:'#8b5d3b'});return;}
   if(tool==='purku'){
     const id=G.grid[r][c].room;if(!id){toast('Napauta huonetta purkaaksesi sen.');return;}
-    const rm=roomById(id);G.rooms=G.rooms.filter(x=>x.id!==id);for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<COLS;cc++)if(G.grid[rr][cc].room===id)G.grid[rr][cc].room=0;
+    const rm=roomById(id);
+    if(rm.type==='salainen'&&secretRooms().length>1){ // salakäytävä voi olla jonkun ainoa reitti
+      const before=reachSet();rm.type='';const after=reachSet();rm.type='salainen';
+      const stuck=G.worms.find(w=>{if(['surface','ride','waitLift'].includes(w.state))return false;const [wr,wc]=wCell(w),k=wr*COLS+wc;return before.has(k)&&!after.has(k);});
+      if(stuck){toast(`Salakäytävän purku jättäisi madon ${stuck.name} loukkuun – rakenna ensin toinen reitti tai odota, että se siirtyy.`);return;}}
+    G.rooms=G.rooms.filter(x=>x.id!==id);for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<COLS;cc++)if(G.grid[rr][cc].room===id)G.grid[rr][cc].room=0;
     for(const w of G.worms)if(w.room===id){w.room=0;w.state='idle';w.timer=0;}
     const back=Math.floor(ROOMS[rm.type].cost/2);addMulta(back);sfx('thud');if(rm.type==='ulos')fineDirty=true;floats.push({x:RCX(rm),y:SKY+rm.r,txt:'+'+back+' 🟫',t:1.4,col:'#5a3a24'});dirty=true;return;}
   if(tool==='kaivo'){
@@ -2857,7 +2914,8 @@ function tap(px,py){
     if(cc===undefined){toast(`Huone tarvitsee ${W===3?'kolme':'kaksi'} vapaata ruutua vierekkäin käytävän vieressä (ei kiveä, kaivoa eikä hissikuilua).`);return;}
     const cost=roomCost(tool,r,cc);if(G.multa<cost){toast(`Multa ei riitä (${cost} 🟫). Madot tekevät multaa syödessään lehtiä.`);return;}
     G.multa-=cost;{const nr=roomById(addRoom(tool,r,cc));if(isKit(tool)&&!G.stats.kit1){G.stats.kit1=true;nr.leaves=3;nr.food=4;}
-      if(exits().length&&(()=>{const rs=reachSet();for(let k=0;k<RW(nr);k++)if(rs.has(nr.r*COLS+nr.c+k))return false;return true;})())toast('⚠️ Madot eivät pääse tähän huoneeseen. Rakenna 🪜 Tikkaat kerrosten väliin tai kaiva käytävä perille.');}sfx('build');for(let i=0;i<14;i++)parts.push({x:cc+W/2,y:SKY+r+.5,vx:(rnd()-.5)*3,vy:-rnd()*2.5,t:.8,col:['#ffd84d','#f48fc7','#7ed957'][i%3]});
+      if(exits().length&&(()=>{const rs=reachSet();for(let k=0;k<RW(nr);k++)if(rs.has(nr.r*COLS+nr.c+k))return false;return true;})())toast('⚠️ Madot eivät pääse tähän huoneeseen. Rakenna 🪜 Tikkaat kerrosten väliin tai kaiva käytävä perille.');
+      else if(tool==='salainen'&&secretRooms().length>1)toast('<span class="t">🗝️ Salakäytävä avautui!</span><br>Madot pääsevät nyt salaisesta huoneesta toiseen oikotietä. Siitä on eniten hyötyä, kun huoneet ovat kaukana toisistaan.');}sfx('build');for(let i=0;i<14;i++)parts.push({x:cc+W/2,y:SKY+r+.5,vx:(rnd()-.5)*3,vy:-rnd()*2.5,t:.8,col:['#ffd84d','#f48fc7','#7ed957'][i%3]});
     floats.push({x:cc+W/2,y:SKY+r+.2,txt:ROOMS[tool].name+'!',t:1.5,col:'#2a2320'});
   }
 }
@@ -3036,7 +3094,7 @@ function wormInfo(){
   const gr=roomById(w.goalRoom),rn=r=>r?ROOMS[r.type].name.toLowerCase():'';
   const walkTxt={fetch:'menee hakemaan lehteä',deliver:'vie lehtiä varastoon',restock:'hakee lehtiä ruokakomerosta',cook:'menee kokiksi',sleep:'menee nukkumaan',use:'menee: '+rn(gr),juhla:'menee talvijuhlaan',juhannus:'menee juhannuskokolle',hide:'pakenee piiloon'}[w.intent]||'liikkeellä';
   const doing={walk:walkTxt,idle:'miettii',juhla:'juhlii talvijuhlassa 🎊',use:'puuhailee: '+rn(roomById(w.room)),hide:'piilossa',faint:'pyörtynyt – lepää hetken',
-    sleep:'nukkuu'+(w.room?' sängyssä':''),cook:'kokkaa lehdistä ruokaa ja multaa',waitLift:'odottaa hissiä',ride:'matkustaa hississä',
+    sleep:'nukkuu'+(w.room?' sängyssä':''),cook:'kokkaa lehdistä ruokaa ja multaa',waitLift:'odottaa hissiä',ride:'matkustaa hississä',sala:'kulkee salakäytävässä 🗝️',
     surface:feasting(w)?'juhlii juhannusta 🌼':w.carry?'tuo lehteä kotiin':'hakee lehteä pinnalta'}[w.state]||'',st=w.ihT>0?(w.ihK==='kruunu'?'ihailee kristallikruunua':'ihailee taulua'):doing;
   const sh=(insp(w)?' · ✨ intoa täynnä':'')+(mieli(w)?' · 💛 juhlamieli':'');
   let h=`<span class="t">🪱 ${w.name}</span> ${w.baby?'(vauva)':isOld(w)?'(vanhus)':''} · ikä ${Math.floor(w.age/DAY)} pv – ${st}${sh}${w.starveT>20?'<br>⚠️ Näkee nälkää – voi kuolla!':''}${w.freezeT>40?'<br>⚠️ Palelee pahasti – voi kuolla!':''}<div class="bars">`;
@@ -3051,7 +3109,7 @@ const QUESTS=[
   {id:'mato6',t:'🪱 Kasvata talo kuuden madon kodiksi',cur:()=>G.worms.length,goal:6,a:2,m:20},
   {id:'aarre1',t:'💰 Kanna ensimmäinen aarre aarrekammioon',cur:()=>st('aTot')>0?1:0,goal:1,a:1,m:20},
   {id:'savi',t:'🧱 Kaiva savikerrokseen asti (5. kerros)',cur:()=>st('deep')>=CLAY_R?1:0,goal:1,a:3},
-  {id:'myyra',t:'🦡 Aja myyrä pois napauttamalla',cur:()=>st('moleOff'),goal:1,a:2},
+  {id:'myyra',t:'🐾 Selviä myyrästä niin, ettei se saa yhtään matoa kiinni',cur:()=>st('moleOff'),goal:1,a:2},
   {id:'pelatin',t:'🧑‍🌾 Rakenna linnunpelätin',cur:()=>crows().length,goal:1,a:2,lock:'pelatin'},
   {id:'mato10',t:'🪱 Talossa asuu kymmenen matoa',cur:()=>G.worms.length,goal:10,a:3,m:30},
   {id:'kide',t:'💎 Löydä kristalliluola savikerroksesta – etsi kimallusta!',cur:()=>st('caveKide'),goal:1,a:3},
@@ -3117,7 +3175,7 @@ function houseStats(){
     {ic:'🪱',name:'Madot',v:n,bar:1,d:nx?`Enimmillään ${mx}. Seuraavaksi avautuu ${nxN}, kun matoja on ${nx}.`:'Kaikki rakennukset ovat auki.'},
     {ic:mood>75?'😄':mood>55?'🙂':mood>35?'😐':'😟',name:'Tyytyväisyys',v:mood,cap:100,pct:1,bar:1,d:'Matojen tarpeiden keskiarvo.'},
     {ic:'🛏️',name:'Sänkypaikat',v:n,cap:beds,bar:n>beds&&G.tut<0,low:n>beds,d:n>beds?'Kaikille ei riitä sänkyä. Makuuhuoneessa on 4 paikkaa.':'Matoja / sänkyjä. Makuuhuoneessa on 4 paikkaa, makuusalissa 8.'},
-    {ic:'🗝️',name:'Piilopaikat',v:n,cap:hid,bar:hid>0&&n>hid,low:hid>0&&n>hid,d:hid?'Matoja / piilopaikkoja. Salaisessa huoneessa on 4 paikkaa.':'Salainen huone suojaa matoja myyrältä.'}];
+    {ic:'🗝️',name:'Piilopaikat',v:n,cap:hid,bar:hid>0&&n>hid,low:hid>0&&n>hid,d:hid?'Matoja / piilopaikkoja myyrältä. Salaisessa huoneessa on 4 paikkaa.':'Salainen huone suojaa matoja myyrältä.'}];
   if((G.aarteet||0)>0||countRooms('aarre')>0||treasures().length>0)out.splice(6,0,{ic:'💰',name:'Aarteet',v:G.aarteet||0,bar:1,d:'Aarteilla rakennetaan tauluja, kruunuja ja suihkulähteitä.'});
   return out;}
 function statsCard(){
@@ -3241,7 +3299,8 @@ function help(first){
   <li>💀 <b>Madot voivat kuolla.</b> Rastas tai myyrä voi napata heikon madon. Mato kuolee myös, jos se on liian kauan ilman ruokaa tai kylmässä – 🆘 varoittaa ajoissa. Jos kaikki madot kuolevat, peli päättyy.</li>
   </ul></details>
   <details><summary>Vaarat</summary><ul>
-  <li>🐦 Rastas nokkii pinnalla lehtiä hakevia matoja. 🐾 Myyrä tulee nurmea pitkin, matojen sisäänkäynnistä tai kaivautuu esiin talon vierestä ja saalistaa lähintä matoa – rakenna <b>salainen huone</b> piiloksi! Napauta molempia ajaaksesi ne pois.</li>
+  <li>🐦 Rastas nokkii pinnalla lehtiä hakevia matoja. 🐾 Myyrä tulee nurmea pitkin, matojen sisäänkäynnistä tai kaivautuu esiin talon vierestä ja saalistaa lähintä matoa – rakenna <b>salainen huone</b> piiloksi! Rastas lähtee, kun napautat sitä kolmesti. Myyrä on sitkeämpi: napautus vain hidastaa sitä hetkeksi.</li>
+  <li>🗝️ Salaiseen huoneeseen mahtuu 4 matoa. Kahden salaisen huoneen välille avautuu <b>salakäytävä</b>, josta madot oikaisevat arkenakin. Pisin matka lyhenee eniten, joten rakenna huoneet kauas toisistaan.</li>
   <li>🚨 Jos myyrä tulee yöllä, kaikki heräävät ja menevät suojaan.</li>
   <li>🧱 Myyrä rikkoo huoneita ja jättää käytäviä ja reikiä nurmikattoon, joista sadevesi valuu sisään. Korjaa ne 🧱 Korjaa-työkalulla!</li>
   <li>🧑‍🌾 <b>Linnunpelätin</b> avautuu, kun talossa on asunut 5 matoa. Rastas ei laskeudu pelättimen lähelle, ja sen suojassa madot hakevat lehtiä rastaankin aikana. Rakenna useampi, niin suojattu alue kasvaa.</li>
@@ -3318,7 +3377,7 @@ if(G.over)gameOver();else if(!seen&&G.tut>=0)welcome();
 if(G.moved){G.moved=false;toast('<span class="t">🏡 Talo muutti isompaan puutarhaan!</span><br>Sadevesi kerätään nyt kaivolla – vesi säilyy nyt kaivossa eikä kellarissa. Avaa ⟦K⟧ Kaivo ja syvennä sitä ⛏️ kaivamalla. Portaita 🚪 voi rakentaa heti.');}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{dirty=true;measurePads();});
 requestAnimationFrame(frame);
-window.__bfs=bfs;window.__mt={addRoom,spawnWorm,route,get G2(){return G},killWorm,multaCap,get fmat(){return fmat},hasFloor,ladderAt,seasonI,frostDepth,coldAt,SLEN,get cam(){return{camX,camY,S,S0,zoom,viewW,viewH}},get bird(){return bird},lookAt,setZoom,get mole(){return mole},get G(){return G},get lift(){return lift},get leaves(){return leaves},step,tap,startEvent,activateEvent,fest,festSteps,save,stepCA,syncTerrain,get fineDirty(){return fineDirty},get rockets(){return rockets},get floats(){return floats},rocket,feasting,mieli,festMood,kokkoOK,set tool(v){tool=v}};
+window.__bfs=bfs;window.__mt={addRoom,spawnWorm,route,get G2(){return G},killWorm,multaCap,get fmat(){return fmat},hasFloor,ladderAt,seasonI,frostDepth,coldAt,SLEN,get cam(){return{camX,camY,S,S0,zoom,viewW,viewH}},get bird(){return bird},lookAt,setZoom,get mole(){return mole},get G(){return G},get lift(){return lift},get leaves(){return leaves},step,tap,startEvent,activateEvent,fest,festSteps,save,stepCA,syncTerrain,get fineDirty(){return fineDirty},viaPassage,get rockets(){return rockets},get floats(){return floats},rocket,feasting,mieli,festMood,kokkoOK,set tool(v){tool=v}};
 </script>
 </body>
 </html>
