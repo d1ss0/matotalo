@@ -39,7 +39,6 @@ aukeaa omasta kuvakkeestaan koko näytöllä.
 Selaintesti pelaa opastuksen läpi ja tarkistaa, että talo säilyy sivun uudelleenlatauksessa.
 Toinen testi juhlii juhannuksen ja tarkistaa, että juhlat, ilotulitus ja taulut ilahduttavat matoja.
 Kolmas testi tarkistaa, että valikot mahtuvat tabletin ja puhelimen ruudulle eivätkä peitä kartan reunoja.
-Neljäs testi tarkistaa, että madot kulkevat salakäytävää ja että napautus vain hidastaa myyrää.
 Tarvitset Node.js:n (versio 20 tai uudempi). Peli itse ei tarvitse testin paketteja.
 
 Ensimmäisellä kerralla:
@@ -55,6 +54,8 @@ Testin ajo `testit`-kansiossa (kestää noin 20 sekuntia):
 ```
 npm test
 ```
+
+Myös salakäytävällä ja myyrän hidastamisella on oma testinsä (`salakaytava.test.js`).
 
 ## Sisältö tällä hetkellä
 
