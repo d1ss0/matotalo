@@ -124,7 +124,8 @@ test('opastus menee läpi ja talo säilyy uudelleenlatauksessa', { timeout: 120_
 
     await sivu.reload();
     assert.deepEqual(await talo(sivu), ennen, 'Talo muuttui uudelleenlatauksessa');
-    assert.equal(await sivu.locator('#overlay').isVisible(), false, 'Aloitusruutu näkyy, vaikka talo on tallessa');
+    await sivu.getByRole('button', { name: 'Jatka peliä' }).click();
+    assert.equal(await sivu.locator('#overlay').isVisible(), false, 'Aloitusruutu ei sulkeutunut');
     assert.equal(await sivu.locator('#tut').isVisible(), false, 'Opastus alkoi uudelleen');
   });
 

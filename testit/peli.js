@@ -5,8 +5,9 @@ import { chromium } from 'playwright';
 const OSOITE = 'http://matotalo.test/';
 export const TAIVAS = 3; // SKY: maanpinnan yläpuolella olevat ruudut
 
+// tallennus: localStorageen ennen pelin käynnistymistä asetettava tallennus (vain ensimmäisellä latauksella).
 // Peli tarjoillaan suoraan levyltä. Muut pyynnöt (fontti, kuvakkeet) estetään, joten verkkoa ei tarvita.
-export async function avaaPeli(t, koko = { width: 1280, height: 800 }) {
+export async function avaaPeli(t, koko = { width: 1280, height: 800 }, tallennus = null) {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const selain = await chromium.launch();
   t.after(() => selain.close());
@@ -18,6 +19,11 @@ export async function avaaPeli(t, koko = { width: 1280, height: 800 }) {
     reitti.request().url() === OSOITE
       ? reitti.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
       : reitti.abort());
+  if (tallennus !== null) await sivu.addInitScript(s => {
+    if (sessionStorage.getItem('asetettu')) return;
+    sessionStorage.setItem('asetettu', '1');
+    localStorage.setItem('matotalo-v6', s);
+  }, tallennus);
   await sivu.goto(OSOITE);
   return { sivu, virheet };
 }
