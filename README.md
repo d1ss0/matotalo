@@ -4,7 +4,7 @@ Selainpeli, jossa rakennetaan matojen talo maan alle. Perustuu lapsen piirroksee
 
 - Yksi tiedosto: `index.html` (ei taustapalvelinta, ei käännösvaihetta)
 - Peli tallentuu selaimen localStorageen laite- ja osoitekohtaisesti
-- Fontti (Patrick Hand) ladataan Google Fontsista; ilman verkkoa käytetään varafonttia
+- Fontit (Nunito ja Patrick Hand) ladataan Google Fontsista; ilman verkkoa käytetään varafontteja
 
 ## Ajaminen
 
@@ -38,6 +38,7 @@ aukeaa omasta kuvakkeestaan koko näytöllä.
 
 Selaintesti pelaa opastuksen läpi ja tarkistaa, että talo säilyy sivun uudelleenlatauksessa.
 Toinen testi juhlii juhannuksen ja tarkistaa, että juhlat, ilotulitus ja taulut ilahduttavat matoja.
+Kolmas testi tarkistaa, että valikot mahtuvat tabletin ja puhelimen ruudulle eivätkä peitä kartan reunoja.
 Tarvitset Node.js:n (versio 20 tai uudempi). Peli itse ei tarvitse testin paketteja.
 
 Ensimmäisellä kerralla:
@@ -48,7 +49,7 @@ npm install
 npx playwright install chromium
 ```
 
-Testin ajo `testit`-kansiossa (kestää noin 15 sekuntia):
+Testin ajo `testit`-kansiossa (kestää noin 20 sekuntia):
 
 ```
 npm test
@@ -56,9 +57,10 @@ npm test
 
 ## Sisältö tällä hetkellä
 
-- 31 x 16 ruudun puutarha ja metsä, josta putoaa lehtiä, vapaa kamera (veto, nipistys, 🔍, 🏠)
+- 31 x 16 ruudun puutarha ja metsä, josta putoaa lehtiä, vapaa kamera (veto, nipistys, suurennuslasi- ja kohdistusnappi)
+- Peli täyttää koko ruudun, ja valikot leijuvat sen päällä: työkalut vasemmalla (pystyruudulla alhaalla), talon luvut ylhäällä. Lukuja napauttamalla aukeaa Talon tila, ja työkaluvalikko sulkeutuu valinnan jälkeen
 - Peli alkaa pinnalta: madot saapuvat, ja opastus neuvoo kahdeksan askelta (sisäänkäynti, käytävä, keittiö, makuuhuone, lehti, kaivo, kylpyhuone ja alakerta tikkaineen)
-- Ääniefektit WebAudiolla (ei äänitiedostoja), mykistys 🔊-napista
+- Ääniefektit WebAudiolla (ei äänitiedostoja), mykistys yläpalkin kaiutinnapista
 
 ### Kaivaminen ja syvyydet
 
@@ -95,7 +97,7 @@ npm test
 ### Aarteet ja tehtävät
 
 - Kaivaessa löytyy aarteita, jotka madot kantavat aarrekammioon. Niillä rakennetaan taulu (2 💰), kristallikruunu (5 💰) ja suihkulähde (8 💰). Madot pysähtyvät välillä ihailemaan taulua tai kruunua ja ilahtuvat
-- Yläpalkin 📜 näyttää kolme tehtävää kerrallaan, ja palkintona saa aarteita. Matomäärätavoitteita on 40 matoon asti, ja kun valmiit tehtävät loppuvat, peli keksii uusia
+- Yläpalkin tehtävänappi näyttää kolme tehtävää kerrallaan, ja palkintona saa aarteita. Matomäärätavoitteita on 40 matoon asti, ja kun valmiit tehtävät loppuvat, peli keksii uusia
 
 ## Seuraavaksi
 

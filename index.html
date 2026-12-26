@@ -2,137 +2,182 @@
 <html lang="fi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Matotalo – yhteinen</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="theme-color" content="#f3e7cf">
+<meta name="theme-color" content="#2b1d14">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Matotalo">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600..800&family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
-:root{--paper:#fbf6ea;--ink:#2a2320;--worm:#a2308f;--leaf:#2f9b6e;--soil:#5a3a24}
+:root{--ink:#33261c;--paper:#fbf4e4;--line:#e3d3b4;--panel:rgba(44,29,19,.95);--panel2:rgba(255,232,190,.09);--edge:rgba(255,224,170,.17);--cream:#fbefd8;--dim:#cdb897;--amber:#ffc94d;--leaf:#6cc28a;--bad:#ff8f7a;
+  --shadow:0 1px 0 rgba(255,232,190,.12) inset,0 4px 14px rgba(24,12,4,.34);--sans:'Nunito',ui-rounded,'SF Pro Rounded',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--hand:'Patrick Hand','Comic Sans MS','Chalkboard SE',cursive;--gap:8px}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#2b1d14;font-family:'Patrick Hand','Comic Sans MS','Chalkboard SE',cursive;color:var(--ink);overscroll-behavior:none}
-body{display:flex;flex-direction:column;height:100vh;height:100dvh;-webkit-user-select:none;user-select:none;touch-action:manipulation;overflow:hidden}
-#hud{display:flex;gap:4px;padding:5px 6px;background:var(--paper);border-bottom:2px solid var(--ink);align-items:center;font-size:16px;flex-wrap:wrap;row-gap:4px}
-#hud::-webkit-scrollbar{display:none}
-.stat{display:flex;align-items:center;gap:2px;background:#fff;border:2px solid var(--ink);border-radius:10px 13px 9px 12px;padding:0 6px;white-space:nowrap;line-height:1.35}
-.stat b{font-weight:normal;font-size:17px}
-.sp{flex:1}
-.btns{display:flex;gap:4px;margin-left:auto;flex-wrap:nowrap}
-#bQuest{position:relative}#bQuest.new::after{content:'';position:absolute;top:-4px;right:-4px;width:11px;height:11px;border-radius:50%;background:#e74c3c;border:2px solid var(--ink)}
-.qrow{border:2px solid var(--ink);border-radius:12px 14px 11px 13px;background:#fff;padding:6px 10px;margin:7px 0}.qrow.done{background:#e3f4d8}
-.qbar{height:9px;border:1.5px solid var(--ink);border-radius:5px;background:#eee6da;margin-top:4px;overflow:hidden}.qbar s{display:block;height:100%;background:#2f9b6e}
-.qrew{float:right;font-size:.9em;color:#6b5a4a}
-#bSpeed{width:44px;padding:0;text-align:center;overflow:hidden}
-button{font-family:inherit;color:var(--ink);cursor:pointer}
-.hbtn{border:2px solid var(--ink);background:#fff;border-radius:10px 12px 10px 13px;font-size:17px;padding:0 8px;line-height:1.35;white-space:nowrap}
-#banner{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);z-index:5;pointer-events:none;background:#ffe9a8;border:2px solid var(--ink);border-radius:12px 15px 11px 14px;box-shadow:0 3px 0 rgba(42,35,32,.35);padding:4px 14px;font-size:17px;text-align:center;display:none;line-height:1.2;opacity:.94}
-#banner.mini{font-size:15px;padding:2px 10px}
-#banner.danger{background:#ffc9c0}
-#banner.good{background:#cdeec9}
-#stage{flex:1;position:relative;min-height:0;min-width:0;overflow:hidden;background:#2b1d14}
-canvas{display:block;touch-action:none;position:absolute;left:0;top:0}
-#tut{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);z-index:5;background:var(--paper);border:2px solid var(--ink);border-radius:14px 16px 12px 15px;box-shadow:0 3px 0 rgba(42,35,32,.35);padding:6px 12px;font-size:17px;line-height:1.25;display:none}
-#tut .n{display:inline-block;background:#ffe27a;border:2px solid var(--ink);border-radius:10px;padding:0 7px;margin-right:6px;font-size:14px}
-#tut button{font:inherit;font-size:13px;margin-left:8px;border:1.5px solid var(--ink);border-radius:9px;background:#fff;padding:1px 8px;opacity:.75}
-@keyframes hintPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,150,40,.0)}50%{box-shadow:0 0 0 5px rgba(255,150,40,.85)}}
-.tool.hint{animation:hintPulse 1s infinite;background:#fff3c4}
-#info{background:var(--paper);border-top:2px solid var(--ink);padding:5px 10px;font-size:16px;height:86px;overflow-y:auto;line-height:1.2}
-#info .t{font-size:19px}
-.bars{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:3px}
-.bar{font-size:13px;text-align:center}
-.bar i{display:block;height:7px;border:1.5px solid var(--ink);border-radius:5px;background:#eee;overflow:hidden;margin-top:1px}
-.bar i s{display:block;height:100%;background:var(--leaf)}
-#tools{display:block;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#e9dfc9;border-top:2px solid var(--ink)}
-.trow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:stretch;padding-top:3px}
-.pins,.tabs{display:flex;gap:5px;flex:0 0 auto}
-.tlist{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:5px;padding-top:3px}
-.trow::-webkit-scrollbar,.tlist::-webkit-scrollbar{display:none}
-.ttab{flex:0 0 auto;position:relative;min-width:46px;border:2px solid var(--ink);background:#f6efe0;border-radius:11px 13px 10px 12px;padding:2px 4px;font-size:11.5px;line-height:1.05;color:#4a3b30}
-.ttab .ic{font-size:21px;display:block;line-height:1.2}
-.ttab.on{background:#ffe27a}
-.ttab.has:not(.on){box-shadow:inset 0 -5px 0 #ffcf3f}
-.ttab.lk .ic{opacity:.5}
-.ttab.new::after{content:'';position:absolute;top:-5px;right:-5px;width:12px;height:12px;border-radius:50%;background:#e74c3c;border:2px solid var(--ink)}
-.tsep{flex:0 0 2px;background:#b9a98a;margin:3px 1px}
-@media not ((orientation:landscape) and (min-width:700px)){.trow .tool{min-height:0;padding:2px 6px}.trow .tool .ic{font-size:19px}.trow .tool .c{display:none}.ttab{padding:2px 4px 1px;font-size:10.5px}.ttab .ic{font-size:18px}}
-.tool{flex:0 0 auto;min-width:62px;border:2px solid var(--ink);background:#fff;border-radius:12px 14px 11px 13px;padding:3px 5px 2px;text-align:center;font-size:13.5px;line-height:1.05;transition:transform .1s}
-.tool .ic{font-size:22px;display:block;line-height:1.15}
+html,body{margin:0;height:100%;background:#2b1d14;font-family:var(--sans);font-weight:600;color:var(--ink);overscroll-behavior:none}
+body{height:100vh;height:100dvh;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;margin:0;text-align:inherit}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+svg.ico{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.ico .f{fill:currentColor}
 img.emo{height:1.15em;width:auto;vertical-align:-.25em}
-.tool .ic img.emo{height:1.25em;vertical-align:-.2em}
-.tool .c{display:block;font-size:12.5px;color:#6b5a4a}
-.tool.sel{background:#ffe27a;transform:translateY(-3px);box-shadow:0 3px 0 var(--ink)}
-.tool.poor .c{color:#c0392b}
-.tool.locked{opacity:.55;background:#eee6da}.tool.locked .c{color:#6b5a4a}
-#overlay{position:fixed;inset:0;background:rgba(30,20,12,.72);display:flex;align-items:center;justify-content:center;z-index:10;padding:14px}
-#overlay .card{background:var(--paper);border:3px solid var(--ink);border-radius:18px 22px 16px 20px;max-width:420px;padding:16px 18px;font-size:17px;line-height:1.3;max-height:92%;overflow:auto}
-#overlay h1{margin:0 0 6px;font-size:30px;font-weight:normal;letter-spacing:1px}
-#overlay ul{padding-left:20px;margin:6px 0 10px}
-#overlay li{margin:3px 0}
-.big{font-size:20px;border:2px solid var(--ink);background:#ffe27a;border-radius:12px 14px 12px 15px;padding:4px 16px;margin:4px 6px 0 0}
-.small{font-size:15px;border:2px solid var(--ink);background:#fff;border-radius:10px;padding:2px 10px;margin-top:4px}
-.stat.low{background:#ffd9d2;border-color:#c0392b}.stat.low b{color:#c0392b}
-.clock{position:relative;padding-bottom:6px;gap:4px}
-.dayb{position:absolute;left:6px;right:6px;bottom:2px;height:4px;border-radius:2px;background:#ffcf3f}
-.dayb s{position:absolute;top:-2px;width:4px;height:8px;background:var(--ink);border-radius:2px;transform:translateX(-50%)}
-@media (pointer:coarse){.hbtn{min-width:44px;min-height:40px;font-size:21px}#bSpeed{width:50px}}
-@media (min-width:700px){
-  #hud{font-size:17px;padding:6px 8px;gap:4px}
-  .stat{padding:1px 6px}.stat b{font-size:18px}
-  .hbtn{font-size:21px;min-width:44px;min-height:40px;padding:0 10px}
-  #bSpeed{width:50px}
-  #info{font-size:18px;height:92px}#info .t{font-size:21px}.bar{font-size:15px}
-  #banner{font-size:18px}#banner.mini{font-size:16px}
-  #overlay .card{max-width:560px;font-size:19px}
+#stage{position:fixed;inset:0;overflow:hidden;background:#2b1d14}
+canvas{display:block;touch-action:none;position:absolute;left:0;top:0}
+
+/* Käyttöliittymä leijuu pelin päällä: tyhjistä kohdista napautus menee aina pelille */
+#ui{position:fixed;inset:0;z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:var(--gap);color:var(--cream);
+  padding:calc(var(--gap) + env(safe-area-inset-top)) calc(var(--gap) + env(safe-area-inset-right)) calc(var(--gap) + env(safe-area-inset-bottom)) calc(var(--gap) + env(safe-area-inset-left))}
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:14px;box-shadow:var(--shadow);pointer-events:auto}
+#hud{display:flex;flex-wrap:wrap;gap:6px var(--gap);align-items:stretch}
+#stats{display:flex;align-items:center;gap:2px;padding:0 5px;height:46px;min-width:0}
+.stat{display:flex;flex-direction:column;justify-content:center;gap:4px;height:36px;padding:0 8px;border-radius:9px;white-space:nowrap}
+.stat .v{display:flex;align-items:center;gap:5px;font-size:15px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:12px;font-weight:700;color:var(--dim);margin-left:-4px}
+.stat .e{font-size:16px;line-height:1}
+.meter{display:block;height:4px;border-radius:2px;background:rgba(255,232,190,.17);overflow:hidden}
+.meter s{display:block;height:100%;border-radius:2px;background:var(--leaf)}
+.stat.low{background:rgba(222,84,58,.3)}.stat.low .v{color:#ffd3c8}.stat.low .meter s{background:var(--bad)}
+#hudR{display:flex;gap:var(--gap);margin-left:auto}
+#stJuhla{display:flex;align-items:center;gap:6px;height:46px;padding:0 12px;font-size:15px;font-weight:800}
+#clock{position:relative;display:flex;align-items:center;gap:8px;height:46px;padding:0 12px 5px 10px;white-space:nowrap}
+#sAika{font-size:21px;line-height:1}
+#clock b{display:block;font-size:14px;font-weight:800;line-height:1.15}
+#clock small{display:block;font-size:11.5px;font-weight:700;line-height:1.15;color:var(--dim)}
+.dayb{position:absolute;left:10px;right:10px;bottom:5px;height:3px;border-radius:2px;background:var(--amber)}
+.dayb s{position:absolute;top:-2px;width:7px;height:7px;background:#fff;border-radius:50%;transform:translateX(-50%);box-shadow:0 0 0 1.5px #2b1d14}
+.btns{display:flex;padding:2px}
+.hbtn{position:relative;width:42px;height:40px;display:grid;place-items:center;border-radius:11px;color:var(--cream);transition:background .12s,transform .1s}
+.hbtn.on{background:var(--amber);color:#3a2413}
+#bQuest.new::after,.ttab.new::after{content:'';position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#ff5d45;box-shadow:0 0 0 2px #2c1d13}
+@media (hover:hover){.hbtn:not(.on):hover,.pin:not(.sel):hover,.ttab:not(.on):hover,.row:not(.sel):hover,#stats:hover .stat:not(.low){background:var(--panel2)}}
+.hbtn:active,.pin:active,.ttab:active,.row:active{transform:scale(.95)}
+
+#mid{flex:1;min-height:0;display:flex;flex-direction:column-reverse;gap:var(--gap)}
+#center{flex:1;min-height:0;min-width:0;display:flex;align-items:flex-end;gap:var(--gap)}
+#msgs{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;gap:var(--gap)}
+#map{display:flex;flex-direction:column;padding:2px}
+#tut,#banner{display:none;max-width:min(560px,100%);pointer-events:none;font-size:15.5px;line-height:1.35}
+#tut{padding:10px 14px}
+#tut b{color:var(--amber);font-weight:800}
+#tut .n{display:inline-block;background:var(--amber);color:#3a2413;border-radius:8px;padding:0 8px;margin-right:8px;font-size:13px;font-weight:800;line-height:1.6}
+#tut button{pointer-events:auto;font-size:13px;font-weight:700;color:var(--dim);margin-left:8px;padding:5px 8px;margin-block:-5px;text-decoration:underline;text-underline-offset:3px}
+#banner{padding:8px 16px;text-align:center;font-weight:700}
+#banner.mini{font-size:13.5px;padding:5px 12px}
+#banner.good{background:rgba(38,92,62,.95);border-color:rgba(190,240,205,.3)}
+#banner.danger{background:rgba(168,48,32,.96);border-color:rgba(255,210,195,.4)}
+#info{display:none;position:relative;margin-top:auto;width:max-content;max-width:min(560px,100%);min-height:0;font-size:15px;line-height:1.35}
+#info.open,#info.mini{display:flex;align-items:flex-start}
+#infoB{flex:1;min-width:0;max-height:min(38vh,260px);overflow-y:auto;scrollbar-width:thin;padding:9px 0 10px 14px}
+#info .t{font-family:var(--hand);font-weight:400;font-size:20px;line-height:1.2;color:var(--cream)}
+#info small{color:var(--dim);font-size:13.5px}
+#info.k-worm{width:460px}
+#info.mini{align-items:center}#info.mini #infoB{padding:5px 0 5px 14px}
+#infoX{flex:0 0 40px;height:40px;display:grid;place-items:center;color:var(--dim)}#infoX svg{width:17px;height:17px}
+.bars{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:7px}
+.bar{font-size:12px;font-weight:700;white-space:nowrap}
+.bar .meter{height:6px;border-radius:3px;margin-top:4px}
+
+/* Työkalut: pystyruudulla alareunassa, vaakaruudulla vasemmassa reunassa */
+#tools{display:flex;flex-direction:column-reverse;align-items:center;gap:var(--gap);min-height:0}
+.rail{display:flex;justify-content:center;gap:2px;padding:4px;max-width:100%}
+.pin,.ttab{position:relative;flex:1 1 60px;min-width:0;width:60px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:11px;font-size:11px;font-weight:700;line-height:1;transition:background .12s,transform .1s}
+.pin .lb,.ttab .lb{max-width:100%;overflow:hidden;white-space:nowrap}
+.pin.sel,.ttab.has{background:var(--amber);color:#3a2413}
+.ttab.on:not(.has){background:rgba(255,232,190,.2)}
+.ttab.lk{opacity:.5}
+.tsep{flex:0 0 1px;background:var(--edge);margin:6px 3px}
+.fly{display:flex;flex-direction:column;width:min(720px,100%);min-height:0;padding:6px}
+.fly h2{margin:2px 8px 5px;font-family:var(--hand);font-weight:400;font-size:19px;line-height:1.2}
+.tlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:3px;overflow-y:auto;scrollbar-width:thin;min-height:0}
+.row{display:flex;align-items:center;gap:10px;min-height:46px;padding:3px 9px 3px 7px;border-radius:10px;font-size:14.5px;font-weight:700;line-height:1.12;transition:background .12s,transform .1s}
+.row .ic{flex:0 0 30px;font-size:23px;line-height:1;text-align:center}
+.row .c{display:block;font-size:12.5px;color:var(--dim);margin-top:3px;font-variant-numeric:tabular-nums}
+.row.sel{background:var(--amber);color:#3a2413}.row.sel .c{color:#6d4a1d}
+.row.poor .c{color:var(--bad)}
+.row.locked .ic,.row.locked .nm{opacity:.5}
+@keyframes hintPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,201,77,0)}50%{box-shadow:0 0 0 3px var(--amber) inset}}
+.hint{animation:hintPulse 1.1s infinite}
+
+@media (orientation:landscape) and (min-width:560px){
+  #mid{flex-direction:row}
+  #tools{flex-direction:row;align-items:flex-start}
+  .rail{flex-direction:column;max-width:none;max-height:100%}
+  .pin,.ttab{flex:0 1 54px;width:70px;height:auto;min-height:36px}
+  .tsep{margin:3px 8px}
+  .fly{width:232px;max-height:100%}
+  .tlist{grid-template-columns:1fr}
 }
-@media (orientation:landscape) and (min-width:700px){
-  body{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
-  #hud{grid-column:1/3;grid-row:1}
-  #tools{grid-column:1;grid-row:2/4;display:block;width:184px;padding:8px;overflow-x:hidden;overflow-y:auto;border-top:none;border-right:2px solid var(--ink)}
-  .trow{display:block;overflow:visible}.pins{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tsep{display:none}
-  .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:9px 0 2px}.ttab{min-width:0;padding:3px 0 2px}.ttab .lb{display:none}
-  .tlist{display:grid;grid-template-columns:1fr 1fr;gap:7px;overflow:visible;align-content:start;grid-auto-rows:max-content}
-  #stage{grid-column:2;grid-row:2}
-  #info{grid-column:2;grid-row:3}
-  .tool{min-width:0;min-height:58px;font-size:14.5px}
-  .tool .ic{font-size:25px}
-  .tool.sel{transform:none;box-shadow:0 0 0 3px var(--ink)}
+@media (orientation:landscape) and (max-height:480px){
+  :root{--gap:6px}
+  .rail{padding:3px}.pin,.ttab{width:46px;flex-basis:42px}.pin .lb,.ttab .lb{display:none}
+  .fly{width:330px}.tlist{grid-template-columns:1fr 1fr}
 }
+@media (max-width:1020px){.stat .v small{display:none}}
+@media (max-width:900px){.stat{padding:0 5px}#stats{gap:0}.hbtn{width:40px}}
+@media (max-width:560px){
+  :root{--gap:6px}
+  #stats{flex:1 1 100%;padding:0 3px;gap:0;height:42px}.stat{flex:1 1 auto;padding:0 4px}.stat .v{font-size:13.5px;gap:3px;justify-content:center}.stat .pc{display:none}.stat .e{font-size:14px}
+  #hudR{flex:1}.btns:not(#map){margin-left:auto}
+  #stJuhla{padding:0 9px}
+  .bars{grid-template-columns:repeat(3,1fr);gap:6px 12px}
+  .pin,.ttab{flex:1 1 auto;width:auto;min-width:46px;font-size:10.5px}.tsep{margin:6px 1px}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:0s!important;transition:none!important}.hint{box-shadow:0 0 0 3px var(--amber) inset}}
+
+#overlay{position:fixed;inset:0;background:rgba(26,15,8,.62);display:flex;align-items:center;justify-content:center;z-index:10;padding:14px}
+#card{display:flex;flex-direction:column;width:100%;max-width:580px;max-height:100%;background:var(--paper);border-radius:20px;box-shadow:0 18px 50px rgba(15,7,2,.5);font-size:16px;line-height:1.45;overflow:hidden}
+#card .in{flex:1 1 auto;min-height:0;overflow-y:auto;padding:20px 22px 14px}
+#card .act{display:flex;gap:10px;align-items:center;padding:12px 22px 16px;border-top:1px solid var(--line)}
+#card h1{margin:0 0 6px;font-family:var(--hand);font-size:31px;line-height:1.15;font-weight:400}
+#card p{margin:0 0 10px}#card ul{padding-left:20px;margin:6px 0 10px}#card li{margin:6px 0}#card small{color:#7b6650;font-size:13.5px}
+#card b{font-weight:800}
+#card svg.ico{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em}
+#card details{border-top:1px solid var(--line)}
+#card summary{padding:12px 2px;font-weight:800;cursor:pointer}
+#card .meter{height:7px;border-radius:4px;background:#eadcc1;margin:7px 0 4px}#card .meter s{border-radius:4px;background:#3f9a68}
+.big{background:var(--amber);color:#3a2413;font-size:17px;font-weight:800;border-radius:12px;padding:10px 24px;box-shadow:0 2px 0 #cf952a}
+.big:active{transform:translateY(2px);box-shadow:none}
+.small{font-size:15px;font-weight:700;color:#6b5238;border-radius:12px;padding:10px 14px;box-shadow:0 0 0 1px var(--line) inset}
+.qrow{border-radius:12px;background:#f4e8cf;padding:10px 13px;margin:9px 0}
+.qrew{float:right;font-size:14px;font-weight:800;margin-left:10px}
+.srow{display:grid;grid-template-columns:30px 1fr auto;gap:0 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.srow .e{font-size:21px;text-align:center}.srow .val{font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+.srow small{display:block;line-height:1.3}.srow .meter{grid-column:2/4}
+.srow.low .val{color:#b8361f}#card .srow.low .meter s{background:#d2553c}
 </style>
 </head>
 <body>
-<div id="hud">
-  <span class="stat" id="stMulta" title="Multa / varaston tila (150 + 100 per ruokakomero + 250 per suurvarasto)">🟫 <b id="sMulta">0</b></span>
-  <span class="stat" title="Lehdet / tilaa keittiöissä ja ruokakomeroissa">🍃 <b id="sLehdet">0</b></span>
-  <span class="stat" title="Ruoka-annokset / tilaa keittiöissä ja sienitarhoissa">🍲 <b id="sRuoka">0</b></span>
-  <span class="stat" title="Vesi">💧 <b id="sVesi">0</b></span>
-  <span class="stat" title="Madot">🪱 <b id="sMadot">0</b></span>
-  <span class="stat" id="stBed" title="Madot / sänkypaikat (4 per makuuhuone, 8 per makuusali)">🛏️ <b id="sBed">0</b></span>
-  <span class="stat" id="stHide" title="Madot / piilopaikat (4 per salainen huone)">🗝️ <b id="sHide">0</b></span>
-  <span class="stat" title="Tyytyväisyys"><b id="sMood">🙂</b></span>
-  <span class="stat" id="stGoal" title="Seuraava uusi huone avautuu, kun talossa on asunut näin monta matoa">🔓 <b id="sGoal">0</b></span>
-  <span class="stat clock" title="Vuorokausi"><b id="sAika">☀️</b><span id="sPaiva">Kevät</span><i class="dayb" id="sDayB"><s id="sDayM"></s></i></span>
-  <span class="stat" id="stAarre" title="Aarteet – niillä rakennetaan hienoja juttuja" style="display:none">💰 <b id="sAarre">0</b></span>
-  <span class="stat" id="stJuhla" title="Juhlan valmistelut" style="display:none;cursor:pointer"><span id="icJuhla">🎊</span> <b id="sJuhla">0/3</b></span>
-  <span class="stat" id="stDay" title="Montako päivää peliä on pelattu">📅 <b id="sDay">1</b></span>
-  <span class="btns">
-  <button class="hbtn" id="bSound" title="Äänet päälle tai pois">🔊</button>
-  <button class="hbtn" id="bHome" title="Koti">🏠</button>
-  <button class="hbtn" id="bZoom" title="Lähennä tai loitonna">🔍</button>
-  <button class="hbtn" id="bSpeed">▶︎</button>
-  <button class="hbtn" id="bQuest" title="Tehtävät">📜</button>
-  <button class="hbtn" id="bHelp">?</button>
-  </span>
+<div id="stage"><canvas id="cv"></canvas></div>
+<div id="ui">
+  <div id="hud">
+    <button class="panel" id="stats" aria-label="Talon tila"></button>
+    <button class="panel" id="stJuhla" aria-label="Juhlan valmistelut" style="display:none"><span id="icJuhla">🎊</span><b id="sJuhla">0/3</b></button>
+    <div id="hudR">
+    <div class="panel" id="clock"><span id="sAika">☀️</span><span><b id="sPaiva">Kevät</b><small id="sDay">Päivä 1</small></span><i class="dayb" id="sDayB"><s id="sDayM"></s></i></div>
+    <div class="panel btns">
+      <button class="hbtn" id="bSpeed" title="Nopeus ja tauko" aria-label="Nopeus ja tauko"></button>
+      <button class="hbtn" id="bQuest" title="Tehtävät" aria-label="Tehtävät"></button>
+      <button class="hbtn" id="bSound" title="Äänet päälle tai pois" aria-label="Äänet päälle tai pois"></button>
+      <button class="hbtn" id="bHelp" title="Ohje" aria-label="Ohje"></button>
+    </div>
+    </div>
+  </div>
+  <div id="mid">
+    <div id="tools"></div>
+    <div id="center">
+      <div id="msgs"><div class="panel" id="tut"></div><div class="panel" id="banner"></div><div class="panel" id="info"><div id="infoB"></div><button id="infoX" aria-label="Sulje"></button></div></div>
+      <div class="panel btns" id="map">
+        <button class="hbtn" id="bZoom" title="Lähennä tai loitonna" aria-label="Lähennä tai loitonna"></button>
+        <button class="hbtn" id="bHome" title="Takaisin kotiin" aria-label="Takaisin kotiin"></button>
+      </div>
+    </div>
+  </div>
 </div>
-<div id="stage"><canvas id="cv"></canvas><div id="banner"></div><div id="tut"></div></div>
-<div id="info"></div>
-<div id="tools"></div>
-<div id="overlay" style="display:none"><div class="card" id="card"></div></div>
+<div id="overlay" style="display:none"><div id="card" role="dialog" aria-modal="true"></div></div>
 
 <script>
 'use strict';
@@ -236,7 +281,7 @@ function rainSound(){const a=SND.ac;if(!a||a.state!=='running')return;
   const want=SND.on&&G&&G.ev&&G.ev.type==='sade'&&G.ev.phase==='active'&&!paused?.09:0;
   if(!SND.rainSrc&&want>0){const src=a.createBufferSource();src.buffer=nbuf();src.loop=true;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=1500;const g=a.createGain();g.gain.value=0;src.connect(f);f.connect(g);g.connect(SND.master);src.start();SND.rainSrc=src;SND.rainGain=g;}
   if(SND.rainGain)SND.rainGain.gain.setTargetAtTime(want,a.currentTime,.6);}
-function soundBtn(){const b=document.getElementById('bSound');if(b)b.textContent=SND.on?'🔊':'🔇';}
+function soundBtn(){const b=document.getElementById('bSound');if(b)setHtml(b,svgIc(SND.on?'sound':'mute'));}
 
 // ====== Satunnaisluvut ======
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -376,22 +421,21 @@ function reapWorms(dt){
   if(!G.worms.length&&!G.over){G.emptyT=(G.emptyT||0)+dt;if(G.emptyT>3.5){G.over=true;save();gameOver();}}
   else G.emptyT=0;
 }
-function startNewGame(){newGame();leaves=[];bird=null;mole=null;rain=[];ghosts=[];rockets=[];clods=[];crumbs=[];puffs=[];dirty=true;camInit=false;viewW=0;resize();hideBanner();document.getElementById('overlay').style.display='none';paused=false;save();}
+function startNewGame(){newGame();leaves=[];bird=null;mole=null;rain=[];ghosts=[];rockets=[];clods=[];crumbs=[];puffs=[];dirty=true;camInit=false;viewW=0;resize();toolTab='';tool='katso';selWorm=0;tutShown=-2;hideInfo();hideBanner();buildTools();closeCard();save();}
 function gameOver(){
   paused=true;hideBanner();sfx('sad');
   const days=Math.floor(G.time/DAY)+1,yr=Math.floor(G.time/SLEN/4)+1,se=SEASONS[seasonI()];
-  document.getElementById('card').innerHTML=`<h1>🕊️ Matotalo hiljeni</h1>
+  openCard(`<h1>🕊️ Matotalo hiljeni</h1>
   <p>Viimeinenkin mato on poissa, ja peli päättyi.</p>
   <ul>
   <li>📅 Talo oli asuttu <b>${days===1?'yhden päivän':days+' päivää'}</b> (vuosi ${yr}, ${se.ic} ${se.name.toLowerCase()}).</li>
   <li>🪱 Enimmillään talossa asui <b>${G.maxWorms||0} matoa</b>.</li>
   <li>🍼 Vauvoja syntyi <b>${G.born||0}</b>.</li>
   <li>🏠 Huoneita rakennettiin <b>${G.rooms.length}</b>.</li>
-  </ul>
-  <button class="big" id="bNew2">Uusi peli</button><button class="small" id="bLook">Katsele tyhjää taloa</button>`;
-  document.getElementById('overlay').style.display='flex';
+  </ul>`,
+  `<button class="big" id="bNew2">Uusi peli</button><button class="small" id="bLook">Katsele tyhjää taloa</button>`);
   document.getElementById('bNew2').onclick=startNewGame;
-  document.getElementById('bLook').onclick=()=>{document.getElementById('overlay').style.display='none';paused=false;};
+  document.getElementById('bLook').onclick=closeCard;
 }
 function resetTrail(w){w.trail=[];for(let i=0;i<20;i++)w.trail.push({x:w.x-i*.04*(w.dir||1),y:w.y});}
 
@@ -1450,11 +1494,21 @@ function resize(){
   const cx=(camX+viewW/2)/S,cy=(camY+viewH/2)/S;
   DPR=Math.min(window.devicePixelRatio||1,2);viewW=w;viewH=h;
   const mn=minS();S0=Math.max(mn,Math.min(96,h/8,w/9));S=Math.max(mn,S0*zoom);zoom=S/S0;
-  if(!camInit){camInit=true;camX=(homeX()+.5)*S-w/2;camY=0;}else{camX=cx*S-w/2;camY=cy*S-h/2;}
+  measurePads();if(!camInit){camInit=true;camX=(homeX()+.5)*S-w/2;camY=-padT;}else{camX=cx*S-w/2;camY=cy*S-h/2;}
   clampCam();
   cv.style.width=w+'px';cv.style.height=h+'px';cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);dirty=true;
 }
-function clampCam(){const mx=COLS*S-viewW,my=H*S-viewH;camX=mx<=0?mx/2:clamp(camX,0,mx);camY=my<=0?my/2:clamp(camY,0,my);}
+// Reunoilla olevien valikoiden viemä tila: kamera saa mennä sen verran kartan yli, ettei mikään ruutu jää valikon alle.
+let padL=0,padR=0,padT=0,padB=0;
+function measurePads(){const q=id=>document.getElementById(id).getBoundingClientRect(),m=q('map'),rl=document.querySelector('.rail').getBoundingClientRect();
+  padT=q('hud').bottom+4;padR=viewW-m.left+4;if(rl.height>rl.width){padL=rl.right+4;padB=8;}else{padL=8;padB=viewH-rl.top+4;}}
+function clampCam(){camX=clamp(camX,-padL,Math.max(0,COLS*S-viewW)+padR);camY=clamp(camY,-padT,Math.max(0,H*S-viewH)+padB);}
+// Kartan yli jäävä kaistale peilataan kartan reunasta. Taivas jatkuu ylös itsestään.
+function drawEdges(){const w=Math.round(COLS*S-camX),h=Math.round(H*S-camY),l=Math.round(-camX);
+  const flip=(sx,sy,sw,sh,dx,dy,fx,fy)=>{ctx.save();ctx.translate(dx+(fx<0?sw:0),dy+(fy<0?sh:0));ctx.scale(fx,fy);ctx.drawImage(cv,sx*DPR,sy*DPR,sw*DPR,sh*DPR,0,0,sw,sh);ctx.restore();};
+  if(l>0)flip(l,0,l,viewH,0,0,-1,1);
+  if(w<viewW)flip(2*w-viewW,0,viewW-w,viewH,w,0,-1,1);
+  if(h<viewH)flip(0,2*h-viewH,viewW,viewH-h,0,h,1,-1);}
 function setZoom(z,sx,sy){const wx=(camX+sx)/S,wy=(camY+sy)/S,lo=minS()/S0;zoom=clamp(z,lo,Math.max(1.8,lo));S=S0*zoom;camX=wx*S-sx;camY=wy*S-sy;clampCam();}
 function lookAt(wx,wy){camX=wx*S-viewW/2;camY=wy*S-viewH/2;clampCam();}
 function wob(x1,y1,x2,y2,seed,amt=.025){// käsinpiirretty viiva
@@ -1536,7 +1590,7 @@ function drawSky(){
   top=mixA(top,[150,180,215],SNOW*.45*(1-n));bot=mixA(bot,[228,236,246],SNOW*.5*(1-n));
   top=mixA(top,[108,96,168],glow*.55);bot=mixA(bot,[255,168,104],glow*.9);
   const vl=camX/S,vw=viewW/S;
-  const g=ctx.createLinearGradient(0,0,0,SKY);g.addColorStop(0,rgb(top));g.addColorStop(1,rgb(bot));ctx.fillStyle=g;ctx.fillRect(vl-1,-1,vw+2,SKY+1.3);
+  const g=ctx.createLinearGradient(0,0,0,SKY);g.addColorStop(0,rgb(top));g.addColorStop(1,rgb(bot));ctx.fillStyle=g;ctx.fillRect(vl-1,camY/S-1,vw+2,SKY+1.3-Math.min(0,camY/S));
   if(n>0){const ns=Math.round(30*WK);for(let i=0;i<ns;i++){const tw=.5+.5*Math.sin(T*2+i*9);ctx.globalAlpha=n*tw*(1-r);ctx.fillStyle='#fff6d2';const x=hash(i,1)*COLS,y=hash(i,2)*SKY*.7,k=.035+hash(i,3)*.04;ctx.beginPath();ctx.moveTo(x,y-k);ctx.lineTo(x+k*.3,y-k*.3);ctx.lineTo(x+k,y);ctx.lineTo(x+k*.3,y+k*.3);ctx.lineTo(x,y+k);ctx.lineTo(x-k*.3,y+k*.3);ctx.lineTo(x-k,y);ctx.lineTo(x-k*.3,y-k*.3);ctx.fill();}ctx.globalAlpha=1;}
   // kuu kulkee yön aikana taivaan poikki
   if(t>=DAYLIGHT){const mf=(t-DAYLIGHT)/(DAY-DAYLIGHT),mx=vl+vw*(.12+.76*mf),my=SKY-.7-Math.sin(Math.PI*mf)*1.55;
@@ -2404,7 +2458,7 @@ function drawSeasonFx(){
 }
 function threatPins(){
   const out=[],m=30;
-  const add=(wx,wy,ic)=>{const sx=wx*S-camX,sy=wy*S-camY;if(sx>10&&sx<viewW-10&&sy>10&&sy<viewH-10)return;const px=clamp(sx,m+4,viewW-m-4),py=clamp(sy,m+4,viewH-m-4);out.push({wx,wy,ic,sx:px,sy:py,a:Math.atan2(sy-py,sx-px)});};
+  const add=(wx,wy,ic)=>{const sx=wx*S-camX,sy=wy*S-camY;if(sx>padL&&sx<viewW-padR&&sy>padT&&sy<viewH-padB)return;const px=clamp(sx,padL+m,viewW-padR-m),py=clamp(sy,padT+m,viewH-padB-m);out.push({wx,wy,ic,sx:px,sy:py,a:Math.atan2(sy-py,sx-px)});};
   if(bird&&!bird.leave)add(bird.x,SKY-.5,'🐦');
   if(mole&&!mole.leave&&mole.x>-2)add(mole.x,mole.y,'🐾');
   return out;
@@ -2497,12 +2551,10 @@ function render(){
   // otsikko kuin piirroksessa
   ctx.save();ctx.translate(CX-3.8,.15);ctx.rotate(-.02);ctx.font=`.36px 'Patrick Hand',cursive`;const tbw=ctx.measureText('MATOTALO').width;ctx.font=`.2px 'Patrick Hand',cursive`;const tbw2=ctx.measureText('– YHTEINEN').width;ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.roundRect(0,0,tbw+tbw2+.35,.52,.06);ctx.fill();ink(.03);ctx.stroke();
   ctx.font=`.36px 'Patrick Hand',cursive`;ctx.fillStyle=INK;ctx.fillText('MATOTALO',.12,.4);const tw=ctx.measureText('MATOTALO').width;ctx.font=`.2px 'Patrick Hand',cursive`;ctx.fillText('– YHTEINEN',.2+tw,.4);ctx.restore();
-  if(paused){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(camX/S-1,camY/S-1,viewW/S+2,viewH/S+2);ctx.font=`${44/S}px 'Patrick Hand',cursive`;ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText('Tauko',(camX+viewW/2)/S,(camY+viewH/2)/S);ctx.textAlign='left';}
-  // ruutukoordinaatit: vierityspalkit ja vaaran osoittimet
+  ctx.setTransform(DPR,0,0,DPR,0,0);drawEdges();ctx.setTransform(S*DPR,0,0,S*DPR,-camX*DPR,-camY*DPR);
+  if(paused&&document.getElementById('overlay').style.display==='none'){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(camX/S-1,camY/S-1,viewW/S+2,viewH/S+2);ctx.font=`${44/S}px 'Patrick Hand',cursive`;ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText('Tauko',(camX+viewW/2)/S,(camY+viewH/2)/S);ctx.textAlign='left';}
+  // ruutukoordinaatit: vaaran osoittimet
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  const maxX=COLS*S-viewW,maxY=H*S-viewH;ctx.fillStyle='rgba(255,246,225,.5)';
-  if(maxY>4){const hgt=viewH*viewH/(H*S),y0=(viewH-hgt)*camY/maxY;ctx.beginPath();ctx.roundRect(viewW-7,y0+3,4,hgt-6,2);ctx.fill();}
-  if(maxX>4){const wd=viewW*viewW/(COLS*S),x0=(viewW-wd)*camX/maxX;ctx.beginPath();ctx.roundRect(x0+3,viewH-7,wd-6,4,2);ctx.fill();}
   for(const p of threatPins()){const pu=1+Math.sin(T*6)*.08;ctx.save();ctx.translate(p.sx,p.sy);ctx.scale(pu,pu);
     ctx.fillStyle='#e74c3c';ctx.beginPath();ctx.moveTo(Math.cos(p.a)*40,Math.sin(p.a)*40);ctx.lineTo(Math.cos(p.a+.5)*26,Math.sin(p.a+.5)*26);ctx.lineTo(Math.cos(p.a-.5)*26,Math.sin(p.a-.5)*26);ctx.closePath();ctx.fill();
     ctx.beginPath();ctx.arc(0,0,27,0,7);ctx.fill();ctx.fillStyle='#fff6e0';ctx.beginPath();ctx.arc(0,0,22,0,7);ctx.fill();
@@ -2510,20 +2562,52 @@ function render(){
   ctx.textAlign='left';ctx.textBaseline='alphabetic';
 }
 
+// ====== Käyttöliittymän kuvakkeet ======
+const ICONS={
+  katso:'<path d="M5 3.5l14 7.7-6.2 1.9-3.2 5.9z"/>',
+  kaiva:'<path d="M4 20 15.5 8.500M8 4.500c6 .2 11.300 5.500 11.500 11.500M8 4.500c3.500 1.500 5 2.500 7.500 4s3 4 4 7.500"/>',
+  tyo:'<path d="M4 20l8.700-8.700M9.500 7.200 13.200 3.500l7.300 7.300-3.700 3.700z"/>',
+  koti:'<path d="M3 11.500 12 4l9 7.500M5.500 9.700V20h13V9.700M10 20v-5.500h4V20"/>',
+  hyva:'<path d="M12 20S4 15.300 4 9.700A4.200 4.200 0 0 1 12 7.600a4.200 4.200 0 0 1 8 2.100C20 15.300 12 20 12 20z"/>',
+  iso:'<path d="M4 20V5h3v3h3.200V5h3.600v3H17V5h3v15zM10 20v-3.500a2 2 0 0 1 4 0V20M4 12h16"/>',
+  aarre:'<path d="M7 4.500h10L21 9.500 12 20 3 9.500zM3 9.500h18M9 9.500 12 19l3-9.500-3-5z"/>',
+  play:'<path class="f" d="M8 5v14l11-7z"/>',
+  ff:'<path class="f" d="M4 6v12l8-6zM12.500 6v12l8-6z"/>',
+  pause:'<path stroke-width="3.500" d="M8.500 6v12M15.500 6v12"/>',
+  quest:'<path d="M9 5H6.500A1.500 1.500 0 0 0 5 6.500v13A1.500 1.500 0 0 0 6.500 21h11a1.500 1.500 0 0 0 1.500-1.500v-13A1.500 1.500 0 0 0 17.500 5H15M9 3.500h6v3H9zM8.500 13.500l2.500 2.500 4.500-5"/>',
+  sound:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',
+  mute:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>',
+  help:'<path d="M9 9.200a3.100 3.100 0 1 1 4.500 2.700c-1 .6-1.500 1.200-1.500 2.400M12 18v.01"/>',
+  zoom:'<path d="M10.500 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM15.300 15.300 20.500 20.500M10.500 8v5M8 10.500h5"/>',
+  locate:'<path d="M12 5.500a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM12 2.500v4M12 17.500v4M2.500 12h4M17.500 12h4"/>',
+  close:'<path stroke-width="2.500" d="M6 6l12 12M18 6 6 18"/>'};
+const svgIc=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
+const setHtml=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}}; // kirjoittaa vain muuttuneen sisällön
+const meter=(v,cap,col)=>`<i class="meter"><s style="width:${cap>0?clamp(Math.round(v/cap*100),0,100):0}%${col?';background:'+col:''}"></s></i>`;
+// Aloitus-, ohje- ja tehtäväkortit: vieritettävä sisältö ja alareunan napit, jotka pysyvät näkyvissä
+function openCard(html,actions){paused=true;document.getElementById('card').innerHTML=wellIc(`<div class="in">${html}</div><div class="act">${actions}</div>`);document.getElementById('overlay').style.display='flex';}
+function closeCard(){document.getElementById('overlay').style.display='none';paused=false;}
+
 // ====== Työkalut ja syöte ======
 let tool='katso',selWorm=0,paused=false,speed=1;
-const TOOLS=[{id:'katso',ic:'👆',name:'Valitse'},{id:'pyydaLehti',ic:'🍃',name:'Hae\nlehtiä',act:true},{id:'pyydaKokki',ic:'🍳',name:'Kokkaa',act:true},{id:'kaiva',ic:'⛏️',name:'Kaiva',cost:1},{id:'tikkaat',ic:'🪜',name:'Tikkaat',cost:LADDER_COST},{id:'paikkaa',ic:'🧱',name:'Korjaa',cost:1},{id:'purku',ic:'🧹',name:'Pura'},
-  ...Object.entries(ROOMS).map(([id,d])=>({id,ic:d.ic,name:d.name.replace('huone','-\nhuone').replace('Salainen -\nhuone','Salainen\nhuone').replace('Ruokakomero','Ruoka-\nkomero').replace('Uloskäytävä','Ulos-\nkäytävä').replace('Sisäänkäynti','Sisään-\nkäynti').replace('Suurkeittiö','Suur-\nkeittiö').replace('Suurvarasto','Suur-\nvarasto').replace('Linnunpelätin','Linnun-\npelätin').replace('Aarrekammio','Aarre-\nkammio').replace('Kristallikruunu','Kristalli-\nkruunu').replace('Suihkulähde','Suihku-\nlähde').replace('Multatorni','Multa-\ntorni').replace('Sienitarha','Sieni-\ntarha').replace('Juhlasali','Juhla-\nsali').replace('Juhannuskokko','Juhannus-\nkokko'),cost:d.gem?0:d.cost,gem:d.gem,room:true}))];
+const TOOLS=[{id:'katso',ic:'👆',name:'Valitse'},{id:'pyydaLehti',ic:'🍃',name:'Hae lehtiä',act:true},{id:'pyydaKokki',ic:'🍳',name:'Kokkaa',act:true},{id:'kaiva',ic:'⛏️',name:'Kaiva',cost:1},{id:'tikkaat',ic:'🪜',name:'Tikkaat',cost:LADDER_COST},{id:'paikkaa',ic:'🧱',name:'Korjaa',cost:1},{id:'purku',ic:'🧹',name:'Pura'},
+  ...Object.entries(ROOMS).map(([id,d])=>({id,ic:d.ic,name:d.name,cost:d.gem?0:d.cost,gem:d.gem,room:true}))];
 const TOOL_PINS=['katso','kaiva'];
-const TOOL_TABS=[['tyo','🛠️','Työkalut',['tikkaat','paikkaa','purku','pyydaLehti','pyydaKokki']],['koti','🏠','Koti',['ulos','keittio','makuu','kaivo','kylpy','komero','wc','lasten']],['hyva','💛','Hyvinvointi',['juhla','juhannus','laakari','olo','askartelu','takka','salainen','pelatin']],['iso','🏰','Isot',['hissi','suurkeittio','makuusali','suurvarasto','torni','sieni','juhlasali']],['aarre','✨','Aarteet',['aarre','taulu','kruunu','suihku']]];
-let toolTab='koti';
-const tabOf=id=>(TOOL_TABS.find(t=>t[3].includes(id))||[])[0];
-function toolBtn(t){
-  const b=document.createElement('button');b.className='tool'+(t.id===tool?' sel':'');b.dataset.id=t.id;
-  b.innerHTML=`<span class="ic">${wellIc(t.ic)}</span>${t.name.replace('\n','<br>')}${t.gem?`<span class="c">${t.gem} 💰</span>`:t.cost?`<span class="c">${t.cost} 🟫</span>`:''}`;
-  b.onclick=()=>{sfx('click');if(t.act){request(t.id);return;}if(!unlocked(t.id)){const d=ROOMS[t.id];toast(`<span class="t">🔒 ${d.ic} ${d.name}</span><br>Avautuu, kun talossa on asunut ${UNLOCK[t.id]} matoa (nyt enimmillään ${G.maxWorms||0}). Pidä madot tyytyväisinä, niin lastenhuoneessa syntyy vauvoja.<br><small>${d.desc}</small>`);return;}
-    tool=t.id;selWorm=0;document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('sel',x.dataset.id===tool));document.querySelectorAll('.ttab').forEach(x=>x.classList.toggle('has',x.dataset.tab===tabOf(tool)));toolInfo();};
-  return b;}
+const TOOL_TABS=[['tyo','Työkalut',['tikkaat','paikkaa','purku','pyydaLehti','pyydaKokki']],['koti','Koti',['ulos','keittio','makuu','kaivo','kylpy','komero','wc','lasten']],['hyva','Hyvinvointi',['juhla','juhannus','laakari','olo','askartelu','takka','salainen','pelatin']],['iso','Isot',['hissi','suurkeittio','makuusali','suurvarasto','torni','sieni','juhlasali']],['aarre','Aarteet',['aarre','taulu','kruunu','suihku']]];
+let toolTab=''; // auki oleva valikko, tyhjä = valikko kiinni
+const tabOf=id=>(TOOL_TABS.find(t=>t[2].includes(id))||[])[0];
+const costTxt=t=>!unlocked(t.id)?`🔒 ${UNLOCK[t.id]} 🪱`:t.gem?t.gem+' 💰':t.cost?t.cost+' 🟫':'';
+const mkBtn=(cls,html,fn)=>{const b=document.createElement('button');b.className=cls;b.innerHTML=wellIc(html);b.onclick=()=>{sfx('click');fn();};return b;};
+function selectTool(id){tool=id;selWorm=0;toolTab='';buildTools();toolInfo();} // valikko väistyy, jotta rakennuspaikka näkyy
+function toolTap(t){
+  if(t.act){request(t.id);return;}
+  if(!unlocked(t.id)){const d=ROOMS[t.id];toast(`<span class="t">🔒 ${d.ic} ${d.name}</span><br>Avautuu, kun talossa on asunut ${UNLOCK[t.id]} matoa (nyt enimmillään ${G.maxWorms||0}). Pidä madot tyytyväisinä, niin lastenhuoneessa syntyy vauvoja.<br><small>${d.desc}</small>`);return;}
+  selectTool(t.id);}
+function toolBtn(id,pin){
+  const t=TOOLS.find(x=>x.id===id),sel=id===tool?' sel':'';
+  const b=pin?mkBtn('tool pin'+sel,`${svgIc(id)}<span class="lb">${t.name}</span>`,()=>toolTap(t))
+    :mkBtn('tool row'+sel,`<span class="ic">${t.ic}</span><span><span class="nm">${t.name}</span><span class="c"></span></span>`,()=>toolTap(t));
+  b.dataset.id=id;return b;}
 const isFestTool=id=>id==='juhla'||id==='juhannus',festToolNow=()=>festPrep()?(kesa()?'juhannus':'juhla'):'';
 let festTool=''; // juhlatyökalu on esillä vain oman juhlansa valmistelujen aikana
 function buildTools(){
@@ -2531,21 +2615,28 @@ function buildTools(){
   const el=document.getElementById('tools');el.innerHTML='';
   const okIds=TOOLS.map(t=>t.id).filter(id=>!TOOL_PINS.includes(id)&&id!=='kellari'&&(!isFestTool(id)||id===festTool)&&(ROOMS[id]?unlocked(id):true));
   if(!G.seenT)G.seenT=okIds.slice(); // vanhoissa tallennuksissa kaikki nykyiset ovat jo tuttuja
-  const row=document.createElement('div');row.className='trow';
-  const pins=document.createElement('div');pins.className='pins';for(const id of TOOL_PINS){const t=TOOLS.find(x=>x.id===id);if(t)pins.appendChild(toolBtn(t));}
-  const sep=document.createElement('div');sep.className='tsep';
-  const tabs=document.createElement('div');tabs.className='tabs';
-  for(const [key,ic,name,ids] of TOOL_TABS){const b=document.createElement('button');b.dataset.tab=key;b.title=name;
+  const cur=TOOL_TABS.find(t=>t[0]===toolTab);
+  if(cur)for(const id of cur[2])if(okIds.includes(id)&&!G.seenT.includes(id))G.seenT.push(id);
+  const rail=document.createElement('div');rail.className='panel rail';
+  for(const id of TOOL_PINS)rail.appendChild(toolBtn(id,true));
+  const sep=document.createElement('div');sep.className='tsep';rail.appendChild(sep);
+  for(const [key,name,ids] of TOOL_TABS){
     const anyOk=ids.some(id=>!ROOMS[id]||unlocked(id)),fresh=ids.some(id=>okIds.includes(id)&&!G.seenT.includes(id));
-    b.className='ttab'+(key===toolTab?' on':'')+(key===tabOf(tool)?' has':'')+(anyOk?'':' lk')+(fresh&&key!==toolTab?' new':'');
-    b.innerHTML=`<span class="ic">${ic}</span><span class="lb">${name}</span>`;
-    b.onclick=()=>{sfx('click');toolTab=key;buildTools();};tabs.appendChild(b);}
-  row.append(pins,sep,tabs);el.appendChild(row);
-  const cur=TOOL_TABS.find(t=>t[0]===toolTab)||TOOL_TABS[1];
-  for(const id of cur[3])if(okIds.includes(id)&&!G.seenT.includes(id))G.seenT.push(id);
-  const list=document.createElement('div');list.className='tlist';
-  for(const id of cur[3]){if(isFestTool(id)&&id!==festTool)continue;const t=TOOLS.find(x=>x.id===id);if(t)list.appendChild(toolBtn(t));}
-  el.appendChild(list);
+    const b=mkBtn('ttab'+(key===toolTab?' on':'')+(key===tabOf(tool)?' has':'')+(anyOk?'':' lk')+(fresh?' new':''),`${svgIc(key)}<span class="lb">${name}</span>`,()=>{toolTab=toolTab===key?'':key;buildTools();});
+    b.dataset.tab=key;b.setAttribute('aria-expanded',key===toolTab);b.setAttribute('aria-label',name);rail.appendChild(b);}
+  el.appendChild(rail);
+  if(cur){const fly=document.createElement('div'),list=document.createElement('div');fly.className='panel fly';list.className='tlist';fly.innerHTML=`<h2>${cur[1]}</h2>`;
+    for(const id of cur[2])if(!isFestTool(id)||id===festTool)list.appendChild(toolBtn(id));
+    fly.appendChild(list);el.appendChild(fly);}
+  updateTools();
+}
+function updateTools(){ // hinnat, lukitukset ja opastuksen korostus
+  const want=G.tut>=0?TUT[G.tut].tool:[],shown=new Set();
+  document.querySelectorAll('.tool').forEach(b=>{const t=TOOLS.find(x=>x.id===b.dataset.id),lk=!unlocked(t.id),c=b.querySelector('.c');shown.add(t.id);
+    b.classList.toggle('locked',lk);b.classList.toggle('poor',!lk&&(t.gem?(G.aarteet||0)<t.gem:!!t.cost&&G.multa<t.cost));if(c)setHtml(c,costTxt(t));
+    b.classList.toggle('hint',want.includes(t.id)&&tool!==t.id);});
+  // jos opastuksen työkalu on kiinni olevassa valikossa, korostetaan valikon nappia
+  document.querySelectorAll('.ttab').forEach(b=>b.classList.toggle('hint',want.some(id=>!shown.has(id)&&id!==tool&&tabOf(id)===b.dataset.tab)));
 }
 function checkUnlocks(){
   G.unl=G.unl||Object.keys(UNLOCK).filter(unlocked);
@@ -2553,22 +2644,35 @@ function checkUnlocks(){
     showBanner(`🔓 Uutta avautui: ${d.ic} ${d.name}!`,'good',6);sfx('fanfare',1);toast(`<span class="t">🔓 ${d.ic} ${d.name}</span><br>${d.desc}`);buildTools();}
 }
 function toolInfo(){
-  const t=TOOLS.find(x=>x.id===tool);
-  if(tool==='katso')setInfo('<span class="t">👆 Valitse</span><br>Napauta matoa nähdäksesi, mitä se tekee ja tarvitsee. Napauta pinnalle pudonnutta lehteä 🍃, niin mato käy hakemassa sen.');
-  else if(tool==='kaiva')setInfo('<span class="t">⛏️ Kaiva</span> (multa 1 🟫, savi 2 🟫, syvämaa 3 🟫 / ruutu)<br>Napauta maata käytävän vieressä – tai pidä sormea hetki pohjassa käytävän kohdalla ja vedä, niin kaivat monta ruutua kerralla. Maasta löytyy aarteita – syvemmältä enemmän.');
-  else if(tool==='tikkaat')setInfo('<span class="t">🪜 Tikkaat</span> ('+LADDER_COST+' 🟫)<br>Päällekkäisten käytävien ja huoneiden välissä on lattia. Napauta lattiaa kohdasta, johon haluat tikkaat – madot kulkevat kerrosten väliä vain tikkaita pitkin. Napauta tikkaita uudelleen, jos haluat purkaa ne.');
-  else if(tool==='paikkaa')setInfo('<span class="t">🧱 Korjaa</span><br>Napauta käytävää täyttääksesi sen mullalla (1 🟫) – myyrän käytävät (oranssit reunat) päästävät sadevettä sisään. Napauta rikkinäistä huonetta korjataksesi sen.');
-  else if(tool==='purku')setInfo('<span class="t">🧹 Pura</span><br>Napauta huonetta purkaaksesi sen. Saat puolet mullasta takaisin.');
-  else{const d=ROOMS[tool];setInfo(`<span class="t">${d.ic} ${d.name}</span> (${d.gem?d.gem+' 💰':d.cost+' 🟫'})<br>${d.desc}<br><small>${d.hint||'Napauta kahden ruudun kokoista paikkaa käytävän vieressä.'}</small>`);}
+  const t=TOOLS.find(x=>x.id===tool),mini=`<span class="t">${t.ic} ${t.name}</span> <small>${costTxt(t)}</small>`;
+  if(tool==='katso')setInfo('<span class="t">👆 Valitse</span><br>Napauta matoa nähdäksesi, mitä se tekee ja tarvitsee. Napauta pinnalle pudonnutta lehteä 🍃, niin mato käy hakemassa sen.','tool',mini);
+  else if(tool==='kaiva')setInfo('<span class="t">⛏️ Kaiva</span> (multa 1 🟫, savi 2 🟫, syvämaa 3 🟫 / ruutu)<br>Napauta maata käytävän vieressä – tai pidä sormea hetki pohjassa käytävän kohdalla ja vedä, niin kaivat monta ruutua kerralla. Maasta löytyy aarteita – syvemmältä enemmän.','tool',mini);
+  else if(tool==='tikkaat')setInfo('<span class="t">🪜 Tikkaat</span> ('+LADDER_COST+' 🟫)<br>Päällekkäisten käytävien ja huoneiden välissä on lattia. Napauta lattiaa kohdasta, johon haluat tikkaat – madot kulkevat kerrosten väliä vain tikkaita pitkin. Napauta tikkaita uudelleen, jos haluat purkaa ne.','tool',mini);
+  else if(tool==='paikkaa')setInfo('<span class="t">🧱 Korjaa</span><br>Napauta käytävää täyttääksesi sen mullalla (1 🟫) – myyrän käytävät (oranssit reunat) päästävät sadevettä sisään. Napauta rikkinäistä huonetta korjataksesi sen.','tool',mini);
+  else if(tool==='purku')setInfo('<span class="t">🧹 Pura</span><br>Napauta huonetta purkaaksesi sen. Saat puolet mullasta takaisin.','tool',mini);
+  else{const d=ROOMS[tool];setInfo(`<span class="t">${d.ic} ${d.name}</span> (${d.gem?d.gem+' 💰':d.cost+' 🟫'})<br>${d.desc}<br><small>${d.hint||'Napauta kahden ruudun kokoista paikkaa käytävän vieressä.'}</small>`,'tool',mini);}
 }
-let infoLock=0;
+// Alareunan kortti kertoo valitusta työkalusta, madosta tai siitä, mitä juuri tapahtui. Se väistyy itsestään lukuajan jälkeen:
+// työkalusta jää näkyviin pelkkä nimi, ja madon tiedot pysyvät, kunnes valinta poistetaan.
+let infoK='',infoT=0,infoMini='';
 const wellIc=h=>String(h).replaceAll('⟦K⟧',WELL_IC);
-function setInfo(h){document.getElementById('info').innerHTML=wellIc(h);}
-function toast(msg){setInfo(msg);infoLock=4;}
+function setInfo(h,kind,mini=''){
+  const el=document.getElementById('info'),b=document.getElementById('infoB');h=wellIc(h);
+  if(kind!=='worm'||infoK!=='worm')b.scrollTop=0;
+  infoK=kind;infoMini=mini;setHtml(b,h);infoT=kind==='worm'?Infinity:clamp(b.textContent.length/14,4,14);el.className='panel open k-'+kind;}
+function hideInfo(){infoK='';document.getElementById('info').className='panel';}
+function miniInfo(){if(tool==='katso'){hideInfo();return;}
+  if(infoK!=='tool')toolInfo();
+  setHtml(document.getElementById('infoB'),wellIc(infoMini));infoT=0;document.getElementById('info').className='panel mini';}
+const infoOpen=()=>document.getElementById('info').classList.contains('open');
+function infoTick(dt){if(infoK&&infoT>0){infoT-=dt;if(infoT<=0)miniInfo();}}
+document.getElementById('infoX').onclick=()=>{sfx('click');if(infoK==='worm'){selWorm=0;miniInfo();}else if(infoK==='tool')selectTool('katso'),hideInfo();else miniInfo();};
+document.getElementById('infoB').onclick=()=>{if(infoK==='tool'){if(infoOpen())miniInfo();else toolInfo();}};
+function toast(msg){setInfo(msg,'toast');}
 const toastSeen={};function toastOnce(k,msg){if(toastSeen[k]&&G.time-toastSeen[k]<20)return;toastSeen[k]=G.time;toast(msg);}
 let bannerT=0;
 let bannerShort='',bannerShortT=0;
-function showBanner(txt,cls,t,short){if(cls==='danger')sfx('alert',2);else if(cls==='good')sfx('chime',1.5);const b=document.getElementById('banner');b.textContent=txt;b.className=cls||'';b.style.display='block';bannerT=t||0;bannerShort=short||'';bannerShortT=short?7:0;}
+function showBanner(txt,cls,t,short){if(cls==='danger')sfx('alert',2);else if(cls==='good')sfx('chime',1.5);const b=document.getElementById('banner');b.textContent=txt;b.className='panel '+(cls||'');b.style.display='block';bannerT=t||0;bannerShort=short||'';bannerShortT=short?7:0;}
 function hideBanner(){document.getElementById('banner').style.display='none';}
 
 function placeOK(r,c,W=2){
@@ -2688,7 +2792,7 @@ function tap(px,py){
     toast(`<span class="t">${d.ic} ${d.name}</span><br>${d.desc}${rm.dmg>0?`<br>💥 Vaurioita ${Math.round(rm.dmg)} %${broken(rm)?' – rikki, ei toimi!':''} Korjaus ${Math.ceil(rm.dmg/10)} 🟫 (🧱 Korjaa).`:''}${isBedT(rm.type)?`<br>🛏️ Tilaa ${bedCap(rm)} madolle.`:rm.type==='salainen'?'<br>🗝️ Tilaa 4 madolle.':''}${isStore(rm.type)?`<br>🍃 ${rm.leaves}/${pcap(rm)} lehteä varastossa · multavarasto ${Math.floor(G.multa)}/${multaCap()} 🟫`:''}${rm.type==='sieni'?`<br>🍄 ${rm.food}/${fcap(rm)} sientä`+(G.multa>SIENI_MIN?'':` · kasvu odottaa, että multaa on yli ${SIENI_MIN} 🟫`):''}${isKit(rm.type)?`<br>🍃 ${rm.leaves}/${kcap(rm)} lehteä · 🍲 ${rm.food}/${fcap(rm)} annosta · kokki: ${cook?cook.name:'ei ketään'}`:''}${rm.deco?'<br>💛 '+(rm.deco.taulu&&rm.deco.kruunu?'Taulu ja kristallikruunu ilahduttavat':rm.deco.kruunu?'Kristallikruunu ilahduttaa':'Taulu ilahduttaa')+' täällä käyviä matoja.':''}`);}
     else if(inB(r,c)&&G.grid[r][c].t==='shaft')toast('<span class="t">🛗 Hissi</span><br>Madot kulkevat hississä kerroksesta toiseen ja pinnalle hakemaan lehtiä, neljä kerrallaan. Isossa talossa hissi ruuhkautuu – rakenna lisää 🚪 portaita puiden lähelle.');
     else if(wellAt(r,c)){const wl=wellLevel();toast(`<span class="t">⟦K⟧ Kaivo</span><br>Sade täyttää kaivon, ja madot käyttävät vettä suoraan sieltä. Vesi vähenee hitaasti itsestään ja nopeammin kuivuudella. ${wellDepth(c)>GW_ROW?'Tämä kaivo yltää pohjaveteen, joten sen pohjalle tihkuu vettä ilman sadettakin.':'Jos kaivat kaivon '+(GW_ROW+1)+' ruudun syvyiseksi, se yltää pohjaveteen.'} Vettä on nyt ${Math.floor(G.vesi)} / ${waterCap()} 💧.`);}
-    else toolInfo();
+    else hideInfo();
     return;}
   if(!inB(r,c))return;
   if(tool==='kaiva'){digAt(r,c);return;}
@@ -2894,7 +2998,7 @@ function drawPiles(){
     ctx.globalAlpha=.4+.4*tw;ctx.beginPath();ctx.arc(x,y-.18,.5,0,7);ctx.strokeStyle='#bfe3ff';ctx.lineWidth=.025;ctx.stroke();ctx.globalAlpha=1;}
 }
 const cvPos=e=>{const b=cv.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top};};
-cv.addEventListener('pointerdown',e=>{const p=cvPos(e);ptrs.set(e.pointerId,p);try{cv.setPointerCapture(e.pointerId)}catch(_){}
+cv.addEventListener('pointerdown',e=>{const p=cvPos(e);if(infoK==='tool'&&infoOpen())miniInfo();ptrs.set(e.pointerId,p);try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(ptrs.size===1)drag={x:p.x,y:p.y,camX,camY,moved:false,t0:performance.now(),armed:false,dig:e.button===0?digStrokeStart((p.x+camX)/S,(p.y+camY)/S):null};
   else if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),zoom,mx:(a.x+b.x)/2,my:(a.y+b.y)/2};drag=null;}
   e.preventDefault();});
@@ -2921,7 +3025,7 @@ window.addEventListener('keydown',e=>{if(document.getElementById('overlay').styl
   if(k==='ArrowLeft')camX-=st;else if(k==='ArrowRight')camX+=st;else if(k==='ArrowUp')camY-=st;else if(k==='ArrowDown')camY+=st;
   else if(k==='+'||k==='=')setZoom(zoom*1.15,viewW/2,viewH/2);else if(k==='-')setZoom(zoom/1.15,viewW/2,viewH/2);else return;
   clampCam();e.preventDefault();});
-document.getElementById('bHome').onclick=()=>{setZoom(1,viewW/2,viewH/2);camX=(homeX()+.5)*S-viewW/2;camY=0;clampCam();};
+document.getElementById('bHome').onclick=()=>{setZoom(1,viewW/2,viewH/2);camX=(homeX()+.5)*S-viewW/2;camY=-padT;clampCam();};
 document.getElementById('bZoom').onclick=()=>{const lo=minS()/S0,near=Math.max(1,lo*1.5);setZoom(zoom>(lo+near)/2?lo:near,viewW/2,viewH/2);};
 
 function wormInfo(){
@@ -2933,8 +3037,8 @@ function wormInfo(){
     surface:feasting(w)?'juhlii juhannusta 🌼':w.carry?'tuo lehteä kotiin':'hakee lehteä pinnalta'}[w.state]||'',st=w.ihT>0?(w.ihK==='kruunu'?'ihailee kristallikruunua':'ihailee taulua'):doing;
   const sh=(insp(w)?' · ✨ intoa täynnä':'')+(mieli(w)?' · 💛 juhlamieli':'');
   let h=`<span class="t">🪱 ${w.name}</span> ${w.baby?'(vauva)':isOld(w)?'(vanhus)':''} · ikä ${Math.floor(w.age/DAY)} pv – ${st}${sh}${w.starveT>20?'<br>⚠️ Näkee nälkää – voi kuolla!':''}${w.freezeT>40?'<br>⚠️ Palelee pahasti – voi kuolla!':''}<div class="bars">`;
-  for(const k in NEEDS){const v=w.needs[k];h+=`<div class="bar">${NEEDS[k].ic} ${NEEDS[k].n}<i><s style="width:${v}%;background:${v<30?'#e74c3c':v<55?'#f1c40f':'#2f9b6e'}"></s></i></div>`;}
-  setInfo(h+'</div>');return true;
+  for(const k in NEEDS){const v=w.needs[k];h+=`<div class="bar">${NEEDS[k].ic} ${NEEDS[k].n}${meter(v,100,v<30?'#ff7a62':v<55?'#ffc94d':'')}</div>`;}
+  setInfo(h+'</div>','worm');return true;
 }
 // ===== Tehtävät =====
 const roomsN=()=>G.rooms.filter(r=>r.type!=='ulos').length,maxWell=()=>Math.max(0,...wellCols().map(c=>wellDepth(c))),st=k=>G.stats[k]||0;
@@ -2991,26 +3095,44 @@ function questTick(){
   const b=document.getElementById('bQuest');if(b)b.classList.toggle('new',!!Q.fresh);
 }
 function questCard(){
-  const card=document.getElementById('card');paused=true;G.q.fresh=false;
+  G.q.fresh=false;
   const rows=activeQuests().map(qDef).filter(Boolean).map(q=>{const lk=q.lock&&!unlocked(q.lock),c=Math.min(q.goal,q.cur()),pct=Math.round(c/q.goal*100);
-    return `<div class="qrow"><span class="qrew">🎁 ${q.a} 💰${q.m?' + '+q.m+' 🟫':''}</span>${q.t}${lk?` <small>(🔒 avautuu ${UNLOCK[q.lock]} madolla)</small>`:''}<div class="qbar"><s style="width:${pct}%"></s></div><small>${q.goal>1?c+' / '+q.goal:pct?'valmis!':'ei vielä'}</small></div>`;}).join('');
-  card.innerHTML=wellIc(`<h1>📜 Tehtävät</h1>Tee tehtäviä, niin saat palkinnoksi aarteita 💰. Kun tehtävä valmistuu, tilalle tulee uusi.${festCard()}${rows}<small>Tehtyjä tehtäviä: ${G.q.done.length}</small><br><button class="big" id="bGo">Jatka</button>`);
-  document.getElementById('overlay').style.display='flex';
-  document.getElementById('bGo').onclick=()=>{document.getElementById('overlay').style.display='none';paused=false;};
+    return `<div class="qrow"><span class="qrew">🎁 ${q.a} 💰${q.m?' + '+q.m+' 🟫':''}</span>${q.t}${lk?` <small>(🔒 avautuu ${UNLOCK[q.lock]} madolla)</small>`:''}${meter(pct,100)}<small>${q.goal>1?c+' / '+q.goal:pct?'valmis!':'ei vielä'}</small></div>`;}).join('');
+  openCard(`<h1>Tehtävät</h1>Tee tehtäviä, niin saat palkinnoksi aarteita 💰. Kun tehtävä valmistuu, tilalle tulee uusi.${festCard()}${rows}<small>Tehtyjä tehtäviä: ${G.q.done.length}</small>`,`<button class="big" id="bGo">Jatka</button>`);
+  document.getElementById('bGo').onclick=closeCard;
 }
+// Talon luvut. Yläpalkissa näkyvät tärkeimmät (bar), ja palkkia napauttamalla aukeaa kortti, jossa on kaikki selityksineen.
+function houseStats(){
+  const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0),ks=kitchens(),ps=G.rooms.filter(r=>isStore(r.type)),fs=G.rooms.filter(r=>hasFood(r.type)),n=G.worms.length;
+  const beds=sum(G.rooms.filter(r=>isBedT(r.type)),bedCap),hid=countRooms('salainen')*4,mood=Math.round(sum(G.worms,avgNeeds)/Math.max(1,n)),mc=multaCap(),wc=waterCap(),mx=G.maxWorms||0;
+  const nx=Object.values(UNLOCK).filter(v=>v>mx).sort((a,b)=>a-b)[0],nxN=Object.keys(UNLOCK).filter(k=>UNLOCK[k]===nx).map(k=>ROOMS[k].name.toLowerCase()).join(' ja ');
+  const out=[
+    {ic:'🟫',name:'Multa',v:Math.floor(G.multa),cap:mc,bar:1,low:G.multa>=mc,d:G.multa>=mc?'Varasto on täynnä. Ruokakomero tuo tilaa 100 lisää.':'Rakennusainetta. Ruokakomero tuo tilaa 100 lisää, suurvarasto 250.'},
+    {ic:'🍃',name:'Lehdet',v:sum(G.rooms,r=>r.leaves||0),cap:sum(ks,kcap)+sum(ps,pcap),bar:1,d:'Keittiöissä ja ruokakomeroissa. Kokki tekee lehdistä ruokaa ja multaa.'},
+    {ic:'🍲',name:'Ruoka',v:sum(fs,k=>k.food),cap:sum(fs,fcap),bar:1,d:'Valmiit annokset keittiöissä ja sienitarhoissa.'},
+    {ic:'💧',name:'Vesi',v:Math.floor(G.vesi),cap:wc,bar:1,d:wc?'Kaivoissa oleva vesi. Sade täyttää kaivot.':'Talossa ei ole vielä kaivoa.'},
+    {ic:'🪱',name:'Madot',v:n,bar:1,d:nx?`Enimmillään ${mx}. Seuraavaksi avautuu ${nxN}, kun matoja on ${nx}.`:'Kaikki rakennukset ovat auki.'},
+    {ic:mood>75?'😄':mood>55?'🙂':mood>35?'😐':'😟',name:'Tyytyväisyys',v:mood,cap:100,pct:1,bar:1,d:'Matojen tarpeiden keskiarvo.'},
+    {ic:'🛏️',name:'Sänkypaikat',v:n,cap:beds,bar:n>beds&&G.tut<0,low:n>beds,d:n>beds?'Kaikille ei riitä sänkyä. Makuuhuoneessa on 4 paikkaa.':'Matoja / sänkyjä. Makuuhuoneessa on 4 paikkaa, makuusalissa 8.'},
+    {ic:'🗝️',name:'Piilopaikat',v:n,cap:hid,bar:hid>0&&n>hid,low:hid>0&&n>hid,d:hid?'Matoja / piilopaikkoja. Salaisessa huoneessa on 4 paikkaa.':'Salainen huone suojaa matoja myyrältä.'}];
+  if((G.aarteet||0)>0||countRooms('aarre')>0||treasures().length>0)out.splice(6,0,{ic:'💰',name:'Aarteet',v:G.aarteet||0,bar:1,d:'Aarteilla rakennetaan tauluja, kruunuja ja suihkulähteitä.'});
+  return out;}
+function statsCard(){
+  openCard(`<h1>Talon tila</h1><small>Peliä on pelattu ${Math.floor(G.time/DAY)+1} päivää, menossa on ${Math.floor(G.time/SLEN/4)+1}. vuosi.</small>`+houseStats().map(s=>
+    `<div class="srow${s.low?' low':''}"><span class="e">${s.ic}</span><span>${s.name}<small>${s.d}</small></span><span class="val">${s.v}${s.pct?' %':s.cap!==undefined?' / '+s.cap:''}</span>${s.cap?meter(s.v,s.cap):''}</div>`).join(''),'<button class="big" id="bGo">Jatka</button>');
+  document.getElementById('bGo').onclick=closeCard;}
 function updateHUD(){
   const $=id=>document.getElementById(id);
-  $('sMulta').textContent=Math.floor(G.multa)+'/'+multaCap();$('stMulta').classList.toggle('low',G.multa>=multaCap());{const ks=kitchens(),ps=G.rooms.filter(r=>isStore(r.type));$('sLehdet').textContent=G.rooms.reduce((a,k)=>a+(k.leaves||0),0)+'/'+(ks.reduce((a,k)=>a+kcap(k),0)+ps.reduce((a,k)=>a+pcap(k),0));const fs=G.rooms.filter(r=>hasFood(r.type));$('sRuoka').textContent=fs.reduce((a,k)=>a+k.food,0)+'/'+fs.reduce((a,k)=>a+fcap(k),0);}$('sAika').textContent=isNight()?'🌙':dayT()>DAYLIGHT-15?'🌇':dayT()<10?'🌅':'☀️';{const se=SEASONS[seasonI()],pc=(DAYLIGHT/DAY*100).toFixed(1);$('sPaiva').textContent=se.ic+' '+se.name+' '+(Math.floor(seasonT()/DAY)+1)+'/'+SEASON_DAYS;$('sPaiva').parentNode.title='Päivä '+(Math.floor(G.time/DAY)+1)+', vuosi '+(Math.floor(G.time/SLEN/4)+1);{const dn=Math.floor(G.time/DAY)+1,yr=Math.floor(G.time/SLEN/4)+1;$('sDay').textContent='Päivä '+dn;{const sh=(G.aarteet||0)>0||countRooms('aarre')>0||treasures().length>0;$('stAarre').style.display=sh?'':'none';$('sAarre').textContent=G.aarteet||0;}$('stDay').title=`Peliä on pelattu ${dn} päivää`+(yr>1?` – menossa ${yr}. vuosi`:'');}$('sDayB').style.background=`linear-gradient(90deg,#ffcf3f 0 ${pc}%,#27336e ${pc}% 100%)`;}$('sDayM').style.left=(dayT()/DAY*100).toFixed(1)+'%';$('sVesi').textContent=Math.floor(G.vesi)+'/'+waterCap();
-  $('sMadot').textContent=G.worms.length;
-  {const n=G.worms.length,beds=G.rooms.filter(r=>isBedT(r.type)).reduce((a,r)=>a+bedCap(r),0),hid=countRooms('salainen')*4;$('sBed').textContent=n+'/'+beds;$('stBed').classList.toggle('low',n>beds);$('sHide').textContent=n+'/'+hid;$('stHide').classList.toggle('low',hid>0&&n>hid);}
-  const avg=G.worms.reduce((s,w)=>s+avgNeeds(w),0)/Math.max(1,G.worms.length);
-  $('sMood').textContent=(avg>75?'😄':avg>55?'🙂':avg>35?'😐':'😟')+Math.round(avg)+'%';
-  {const nx=Object.values(UNLOCK).filter(v=>v>(G.maxWorms||0)).sort((a,b)=>a-b)[0];$('sGoal').textContent=nx?(G.maxWorms||0)+'/'+nx+' 🪱':'kaikki ✓';}
+  setHtml($('stats'),houseStats().filter(s=>s.bar).map(s=>`<span class="stat${s.low?' low':''}"><span class="v"><span class="e">${s.ic}</span>${s.pct?`<span class="pc">${s.v}%</span>`:s.v+(s.cap!==undefined?`<small>/${s.cap}</small>`:'')}</span>${s.cap!==undefined?meter(s.v,s.cap):''}</span>`).join(''));
+  $('sAika').textContent=isNight()?'🌙':dayT()>DAYLIGHT-15?'🌇':dayT()<10?'🌅':'☀️';
+  {const se=SEASONS[seasonI()],pc=(DAYLIGHT/DAY*100).toFixed(1),dn=Math.floor(G.time/DAY)+1,yr=Math.floor(G.time/SLEN/4)+1;
+    $('sPaiva').textContent=se.ic+' '+se.name+' '+(Math.floor(seasonT()/DAY)+1)+'/'+SEASON_DAYS;$('sDay').textContent='Päivä '+dn+(yr>1?' · vuosi '+yr:'');
+    $('sDayB').style.background=`linear-gradient(90deg,#ffc94d 0 ${pc}%,#7083d6 ${pc}% 100%)`;$('sDayM').style.left=(dayT()/DAY*100).toFixed(1)+'%';}
   {const f=fest(),on=!!f&&f.phase!=='ohi';$('stJuhla').style.display=on?'':'none';if(on){const s=festSteps(f);$('icJuhla').textContent=kesa()?'🌼':'🎊';$('sJuhla').textContent=f.phase==='juhla'?'Juhlat!':s.filter(q=>q.ok).length+'/'+s.length;}}
+  speedBtn();
   if(festTool!==festToolNow())buildTools();
-  checkUnlocks();caveTick();questTick();
-  document.querySelectorAll('.tool').forEach(b=>{const t=TOOLS.find(x=>x.id===b.dataset.id);const lk=!unlocked(t.id);b.classList.toggle('poor',!lk&&!!t.cost&&G.multa<t.cost);if(b.classList.contains('locked')!==lk){b.classList.toggle('locked',lk);b.querySelector('.c').textContent=lk?'🔒 '+UNLOCK[t.id]+' 🪱':t.cost+' 🟫';}});
-  if(selWorm)wormInfo();
+  checkUnlocks();caveTick();questTick();updateTools();measurePads();
+  if(selWorm&&infoK!=='toast')wormInfo();
 }
 
 // ====== Tallennus ======
@@ -3062,70 +3184,80 @@ function updateTut(){
     while(G.tut>=0&&TUT[G.tut].done()){G.tut++;if(G.tut===4)G.leafTimer=0;if(G.tut>=TUT.length){endTut(false);}else sfx('chime',.5);}
   }
   if(G.tut!==tutShown){tutShown=G.tut;
-    if(G.tut<0){el.style.display='none';}
+    if(G.tut<0){el.style.display='none';toolTab='';buildTools();}
     else{el.innerHTML=`<span class="n">${G.tut+1}/${TUT.length}</span>${wellIc(TUT[G.tut].txt)}<button id="tutSkip">Ohita opastus</button>`;el.style.display='block';
-      document.getElementById('tutSkip').onclick=()=>{endTut(true);updateTut();};}}
-  const want=G.tut>=0?TUT[G.tut].tool:[];
-  document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('hint',want.includes(b.dataset.id)&&tool!==b.dataset.id));
+      document.getElementById('tutSkip').onclick=()=>{endTut(true);updateTut();};
+      const id=TUT[G.tut].tool.find(q=>!TOOL_PINS.includes(q));toolTab=id&&id!==tool?tabOf(id):'';buildTools();}}
 }
 function welcome(){
-  const card=document.getElementById('card');paused=true;
-  card.innerHTML=wellIc(`<h1>MATOTALO – yhteinen</h1>
+  openCard(`<h1>MATOTALO – yhteinen</h1>
   <p>Neljä matoa etsii uutta kotia puutarhasta. Rakenna niille talo maan alle ja pidä ne tyytyväisinä ja turvassa!</p>
-  <p>Peli neuvoo alkuun askel kerrallaan. Lisää ohjeita löytyy ❓-napista.</p>
-  <button class="big" id="bGo">Aloitetaan!</button>`);
-  document.getElementById('overlay').style.display='flex';
-  document.getElementById('bGo').onclick=()=>{document.getElementById('overlay').style.display='none';paused=false;try{localStorage.setItem(KEY+'-seen','1')}catch(e){}};
+  <p>Peli neuvoo alkuun askel kerrallaan. Lisää ohjeita löytyy ${svgIc('help')}-napista.</p>`,
+  `<button class="big" id="bGo">Aloitetaan!</button>`);
+  document.getElementById('bGo').onclick=()=>{closeCard();try{localStorage.setItem(KEY+'-seen','1')}catch(e){}};
 }
 
 // ====== Ohje ======
 function help(first){
-  const card=document.getElementById('card');paused=true;
-  card.innerHTML=wellIc(`<h1>MATOTALO – yhteinen</h1>
-  Rakenna madoille koti maan alle ja pidä ne tyytyväisinä ja turvassa!
-  <ul>
-  <li>👆 <b>Vedä sormella</b> (tai hiirellä) liikkuaksesi puutarhassa. Nipistä kahdella sormella tai paina 🔍 nähdäksesi lähempää tai kauempaa. 🏠 vie takaisin kotiin.</li>
+  openCard(`<h1>MATOTALO – yhteinen</h1>
+  <p>Rakenna madoille koti maan alle ja pidä ne tyytyväisinä ja turvassa!</p>
+  <details open><summary>Liikkuminen ja napit</summary><ul>
+  <li>👆 <b>Vedä sormella</b> (tai hiirellä) liikkuaksesi puutarhassa. Nipistä kahdella sormella tai paina ${svgIc('zoom')} nähdäksesi lähempää tai kauempaa. ${svgIc('locate')} vie takaisin kotiin.</li>
   <li>⛏️ Kun <b>Kaiva</b> on valittuna, pidä sormea hetki pohjassa käytävän kohdalla. Kun rengas muuttuu keltaiseksi, vetäminen kaivaa. Tavallinen veto siirtää karttaa.</li>
+  <li>🍃🍳 <b>Pyydä madoilta</b>: madot toimivat itse, mutta napeista voit pyytää niitä hakemaan lehtiä tai kokkaamaan heti. Yksittäisen lehden saa haettua myös napauttamalla sitä.</li>
+  <li>📊 Napauta yläpalkin lukuja, niin <b>Talon tila</b> kertoo, mitä ne tarkoittavat ja mitä talosta puuttuu.</li>
+  <li>${svgIc('quest')} Yläpalkin <b>tehtävät</b> kertovat, mitä seuraavaksi kannattaa tavoitella. Tehdystä tehtävästä saa palkinnoksi aarteita.</li>
+  <li>${svgIc('sound')} Äänet saa pois yläpalkin kaiutinnapista. ${svgIc('play')} vaihtaa nopeutta ja pysäyttää pelin.</li>
+  </ul></details>
+  <details><summary>Ruoka, lehdet ja multa</summary><ul>
   <li>🌳 Metsän puista putoaa lehtiä. Madot käyvät hakemassa ne pinnalta ja vievät <b>keittiöön</b>. Napauttamalla lehteä pyydät matoa hakemaan sen heti.</li>
   <li>🍳 Keittiön kokkimato tekee lehdistä ruokaa 🍲 ja <b>multaa</b> 🟫. Nälkäiset madot käyvät syömässä.</li>
   <li>🧺 Keittiöön mahtuu vain 6 lehteä. <b>Ruokakomeroon</b> mahtuu 30 – kerää sinne lehtiä talven varalle, niin kokki voi tehdä multaa talvellakin.</li>
-  <li>🪜 Päällekkäisten käytävien välissä on lattia. Rakenna <b>tikkaat</b> siihen kohtaan, josta haluat matojen kulkevan kerrosten väliä.</li>
-  <li>🍃🍳 <b>Pyydä madoilta</b>: madot toimivat itse, mutta napeista voit pyytää niitä hakemaan lehtiä tai kokkaamaan heti. Yksittäisen lehden saa haettua myös napauttamalla sitä.</li>
-  <li>🚪 Madot kulkevat pinnalle <b>sisäänkäynnin</b> kautta. Rakenna sisäänkäyntejä puiden lähelle, niin lehtien haku nopeutuu. 🛗 <b>Hissin</b> saa rakentaa, kun talossa on asunut 8 matoa.</li>
-  <li>🌙 Yöllä madot nukkuvat <b>makuuhuoneessa</b> (4 paikkaa). Joskus joku valvoo iltayön töissä tai herää aikaisin – silloin sillä on otsalamppu. Uupunut mato ottaa nokoset päivälläkin.</li>
-  <li>🚨 Jos myyrä tulee yöllä, kaikki heräävät ja menevät suojaan.</li>
-  <li>🧱 Myyrä rikkoo huoneita ja jättää käytäviä ja reikiä nurmikattoon, joista sadevesi valuu sisään. Korjaa ne 🧱 Korjaa-työkalulla!</li>
   <li>🟫 Multa on rakennusainetta: kaiva käytäviä ⛏️ ja rakenna huoneita.</li>
-  <li>💭 Madon ajatuskupla kertoo, mitä se kaipaa. Napauta matoa nähdäksesi sen tarpeet.</li>
+  <li>🟫 Multaa mahtuu varastoon 150, ja jokainen ruokakomero tuo 100 lisää.</li>
+  </ul></details>
+  <details><summary>Rakentaminen ja kaivaminen</summary><ul>
+  <li>🪜 Päällekkäisten käytävien välissä on lattia. Rakenna <b>tikkaat</b> siihen kohtaan, josta haluat matojen kulkevan kerrosten väliä.</li>
+  <li>🚪 Madot kulkevat pinnalle <b>sisäänkäynnin</b> kautta. Rakenna sisäänkäyntejä puiden lähelle, niin lehtien haku nopeutuu. 🛗 <b>Hissin</b> saa rakentaa, kun talossa on asunut 8 matoa.</li>
+  <li>🧱 Syvemmällä maa muuttuu: <b>savikerros</b> (2 🟫/ruutu) ja <b>syvämaa</b> (3 🟫/ruutu). Syvältä löytyy enemmän aarteita – ja kimaltavasta savesta <b>kristalliluolia</b>. Aivan pohjalla odottavat muinaisen matokaupungin rauniot.</li>
+  <li>✨ Kaivaessa maan alta löytyy <b>aarteita</b> 🪙🐚🏺💎 – syvältä jalokiviä. Rakenna 💰 <b>Aarrekammio</b>, niin madot kantavat aarteet sinne. Aarteilla rakennetaan hienoja juttuja: 🖼️ taulu ja ✨ kristallikruunu ilahduttavat huoneessa olevia matoja, ⛲ suihkulähde pinnalla kulkevia.</li>
+  <li>🔓 Kun talossa on asunut tarpeeksi matoja, avautuu <b>isoja rakennuksia</b>: hissi (8 🪱), suurkeittiö ja makuusali (15 🪱), suurvarasto (20 🪱), Multatorni (22 🪱), sienitarha (25 🪱) ja juhlasali (30 🪱). Talon tilasta näet, mitä avautuu seuraavaksi.</li>
+  <li>🗼 <b>Multatorniin</b> voi viedä ylimääräisen mullan: joka kerroksesta saa aarteita, ja ylpeiden matojen ilo kuluu hitaammin. 🍄 <b>Sienitarha</b> kasvattaa mullasta ruokaa ilman lehtiä, myös talvella.</li>
+  </ul></details>
+  <details><summary>Vesi</summary><ul>
   <li>⟦K⟧ <b>Kaivo</b> on aukko nurmikatossa, josta sade sataa sisään. Syvennä sitä ⛏️ kaivamalla sen alta. Kaivon vesi on matojen vesivarasto: se vähenee käytössä ja hitaasti itsestään. Syvälle kaivettuun kaivoon tihkuu vähän <b>pohjavettä</b>, mutta sadevettäkin tarvitaan. Älä kaiva käytävää kaivon viereen – vesi valuu sisään!</li>
   <li>💧 Madot kuivuvat, varsinkin kuivalla kaudella ☀️. <b>Kylpyhuone</b> kostuttaa ne, mutta kuluttaa vesivarastoa.</li>
+  <li>🪣 Jos käytäviin valuu vettä, napauta vettä 👆 Valitse-työkalulla: madot kauhovat sen ämpärillä pois ja kaatavat kaivoon, jos siellä on tilaa. Vesi myös imeytyy itsestään hiljalleen maahan ja lattialautojen läpi.</li>
+  </ul></details>
+  <details><summary>Matojen elämä</summary><ul>
+  <li>💭 Madon ajatuskupla kertoo, mitä se kaipaa. Napauta matoa nähdäksesi sen tarpeet.</li>
+  <li>🌙 Yöllä madot nukkuvat <b>makuuhuoneessa</b> (4 paikkaa). Joskus joku valvoo iltayön töissä tai herää aikaisin – silloin sillä on otsalamppu. Uupunut mato ottaa nokoset päivälläkin.</li>
+  <li>🚽 Madot tarvitsevat <b>vessan</b>. Jos mato ei ehdi sinne, lattialle jää sotku 💩, joka vie lähellä olevilta madoilta iloa ja siisteyttä (kylpy auttaa). Sotku häviää aikanaan – tai heti, kun napautat sitä.</li>
+  <li>🍼 Tyytyväiset madot saavat vauvoja <b>lastenhuoneessa</b> (jokainen lastenhuone antaa tilaa kolmelle madolle lisää).</li>
+  <li>👵 Madot <b>vanhenevat</b>: vanhus muuttuu harmaaksi ja hitaaksi ja nukkuu lopulta pois. Pidä huolta, että lastenhuoneessa kasvaa uusia matoja. Madon iän näet napauttamalla sitä.</li>
+  <li>💀 <b>Madot voivat kuolla.</b> Rastas tai myyrä voi napata heikon madon. Mato kuolee myös, jos se on liian kauan ilman ruokaa tai kylmässä – 🆘 varoittaa ajoissa. Jos kaikki madot kuolevat, peli päättyy.</li>
+  </ul></details>
+  <details><summary>Vaarat</summary><ul>
   <li>🐦 Rastas nokkii pinnalla lehtiä hakevia matoja. 🐾 Myyrä tulee nurmea pitkin, matojen sisäänkäynnistä tai kaivautuu esiin talon vierestä ja saalistaa lähintä matoa – rakenna <b>salainen huone</b> piiloksi! Napauta molempia ajaaksesi ne pois.</li>
-  <li>📜 Yläpalkin <b>tehtävät</b> kertovat, mitä seuraavaksi kannattaa tavoitella. Tehdystä tehtävästä saa palkinnoksi aarteita.</li>
-  <li>🧱 Syvemmällä maa muuttuu: <b>savikerros</b> (2 🟫/ruutu) ja <b>syvämaa</b> (3 🟫/ruutu). Syvältä löytyy enemmän aarteita – ja kimaltavasta savesta <b>kristalliluolia</b>. Aivan pohjalla odottavat muinaisen matokaupungin rauniot.</li>
-  <li>🪣 Jos käytäviin valuu vettä, napauta vettä 👆 Katso-työkalulla: madot kauhovat sen ämpärillä pois ja kaatavat kaivoon, jos siellä on tilaa. Vesi myös imeytyy itsestään hiljalleen maahan ja lattialautojen läpi.</li>
-  <li>✨ Kaivaessa maan alta löytyy <b>aarteita</b> 🪙🐚🏺💎 – syvältä jalokiviä. Rakenna 💰 <b>Aarrekammio</b>, niin madot kantavat aarteet sinne. Aarteilla rakennetaan hienoja juttuja: 🖼️ taulu ja ✨ kristallikruunu ilahduttavat huoneessa olevia matoja, ⛲ suihkulähde pinnalla kulkevia.</li>
+  <li>🚨 Jos myyrä tulee yöllä, kaikki heräävät ja menevät suojaan.</li>
+  <li>🧱 Myyrä rikkoo huoneita ja jättää käytäviä ja reikiä nurmikattoon, joista sadevesi valuu sisään. Korjaa ne 🧱 Korjaa-työkalulla!</li>
   <li>🧑‍🌾 <b>Linnunpelätin</b> avautuu, kun talossa on asunut 5 matoa. Rastas ei laskeudu pelättimen lähelle, ja sen suojassa madot hakevat lehtiä rastaankin aikana. Rakenna useampi, niin suojattu alue kasvaa.</li>
+  </ul></details>
+  <details><summary>Vuodenajat ja juhlat</summary><ul>
   <li>🌱🌻🍂❄️ <b>Vuodenajat</b> vaihtuvat kahden päivän välein. Keväällä sataa, kesällä on kuivaa, ja syksyllä lehtiä putoaa paljon – kerää silloin ruokaa varastoon.</li>
   <li>❄️ Talvella madot pysyvät kotona ja elävät varastoilla. <b>Pakkanen</b> hiipii pinnalta maahan, ja madot palelevat pakkasrajan yläpuolella: kaiva syvemmälle tai rakenna <b>takkahuone</b> 🔥.</li>
   <li>❄️ Talvella madot pysyvät kotona. Suojasäällä lumi sulaa kaivoihin, mutta ankarana talvena ei – kerää vettä talteen syksyn sateista. Napauta pinnan <b>lumikasoja</b>, niin saat vähän vettä 💧.</li>
   <li>🌼 <b>Juhannusta</b> vietetään toisen kesäpäivän iltana. Valitse kokolle paikka nurmelta 🌼-työkalulla. Napauta nurmelta oksia 🪵 ja kukkakimppuja 🌼 ja kokatkaa juhlaruokaa 🍲.</li>
-  <li>💛 Mitä paremmin <b>juhla</b> on valmisteltu, sitä kauemmin juhlijoiden <b>juhlamieli</b> kestää: sen aikana ilo ei kulu itsestään. Ilotulitus ilahduttaa kaikkia hereillä olevia matoja, ja 🖼️ taulun tai ✨ kruunun eteen madot pysähtyvät välillä ihailemaan.</li>
   <li>🎊 <b>Talvijuhla</b> vietetään toisen talvipäivän iltana. Koristele sitä varten huone 🎊-työkalulla. Tee lumikasoista kolme lumilyhtyä 🏮 ja kokatkaa juhlaruokaa 🍲, niin palkinto on suurempi. Juhlan aikana saat ilotulituksen napauttamalla taivasta.</li>
-  <li>🚽 Madot tarvitsevat <b>vessan</b>. Jos mato ei ehdi sinne, lattialle jää sotku 💩, joka vie lähellä olevilta madoilta iloa ja siisteyttä (kylpy auttaa). Sotku häviää aikanaan – tai heti, kun napautat sitä.</li>
-  <li>💀 <b>Madot voivat kuolla.</b> Rastas tai myyrä voi napata heikon madon. Mato kuolee myös, jos se on liian kauan ilman ruokaa tai kylmässä – 🆘 varoittaa ajoissa. Jos kaikki madot kuolevat, peli päättyy.</li>
-  <li>👵 Madot <b>vanhenevat</b>: vanhus muuttuu harmaaksi ja hitaaksi ja nukkuu lopulta pois. Pidä huolta, että lastenhuoneessa kasvaa uusia matoja. Madon iän näet napauttamalla sitä.</li>
-  <li>🟫 Multaa mahtuu varastoon 150, ja jokainen ruokakomero tuo 100 lisää.</li>
-  <li>🍼 Tyytyväiset madot saavat vauvoja <b>lastenhuoneessa</b> (jokainen lastenhuone antaa tilaa kolmelle madolle lisää).</li>
-  <li>🔓 Kun talossa on asunut tarpeeksi matoja, avautuu <b>isoja rakennuksia</b>: hissi (8 🪱), suurkeittiö ja makuusali (15 🪱), suurvarasto (20 🪱), Multatorni (22 🪱), sienitarha (25 🪱) ja juhlasali (30 🪱). Yläpalkin 🔓 näyttää, paljonko seuraavaan on matkaa.</li>
-  <li>🗼 <b>Multatorniin</b> voi viedä ylimääräisen mullan: joka kerroksesta saa aarteita, ja ylpeiden matojen ilo kuluu hitaammin. 🍄 <b>Sienitarha</b> kasvattaa mullasta ruokaa ilman lehtiä, myös talvella.</li>
-  <li>🔊 Äänet saa pois yläpalkin kaiutinnapista.</li>
-  </ul>
-  <button class="big" id="bGo">${first?'Aloitetaan!':'Jatka'}</button>${first?'':'<button class="small" id="bNew">Uusi peli</button>'}`);
-  document.getElementById('overlay').style.display='flex';
-  document.getElementById('bGo').onclick=()=>{document.getElementById('overlay').style.display='none';paused=false;try{localStorage.setItem(KEY+'-seen','1')}catch(e){}};
+  <li>💛 Mitä paremmin <b>juhla</b> on valmisteltu, sitä kauemmin juhlijoiden <b>juhlamieli</b> kestää: sen aikana ilo ei kulu itsestään. Ilotulitus ilahduttaa kaikkia hereillä olevia matoja, ja 🖼️ taulun tai ✨ kruunun eteen madot pysähtyvät välillä ihailemaan.</li>
+  </ul></details>`,
+  `<button class="big" id="bGo">${first?'Aloitetaan!':'Jatka'}</button>${first?'':'<button class="small" id="bNew">Uusi peli</button>'}`);
+  document.getElementById('bGo').onclick=()=>{closeCard();try{localStorage.setItem(KEY+'-seen','1')}catch(e){}};
   const nb=document.getElementById('bNew');if(nb)nb.onclick=()=>{nb.textContent='Varmasti? Napauta uudelleen';nb.onclick=startNewGame;};
 }
+for(const [id,k] of [['bHelp','help'],['bQuest','quest'],['bZoom','zoom'],['bHome','locate'],['infoX','close']])setHtml(document.getElementById(id),svgIc(k));
 document.getElementById('bHelp').onclick=()=>help(false);
+document.getElementById('stats').onclick=()=>{sfx('click');statsCard();};
 document.getElementById('bQuest').onclick=document.getElementById('stJuhla').onclick=()=>{sfx('click');questCard();};
 document.getElementById('bSound').onclick=()=>{SND.on=!SND.on;try{localStorage.setItem('matotalo-sound',SND.on?'1':'0')}catch(e){}
   if(SND.on){audioInit();if(SND.ac)SND.ac.resume().then(()=>sfx('chime'));}else if(SND.rainGain&&SND.ac)SND.rainGain.gain.setTargetAtTime(0,SND.ac.currentTime,.1);soundBtn();};
@@ -3134,7 +3266,8 @@ window.addEventListener('pointerdown',()=>{if(!SND.on)return;audioInit();if(SND.
 soundBtn();
 document.getElementById('bSpeed').onclick=()=>{
   if(paused){paused=false;speed=1;}else if(speed===1)speed=2;else{paused=true;}
-  document.getElementById('bSpeed').textContent=paused?'⏸︎':speed===2?'⏩':'▶︎';};
+  speedBtn();};
+function speedBtn(){const b=document.getElementById('bSpeed');setHtml(b,svgIc(paused?'pause':speed===2?'ff':'play'));b.classList.toggle('on',paused||speed===2);}
 
 // ====== Pääsilmukka ======
 let last=performance.now(),saveT=0,hudT=0;
@@ -3158,7 +3291,6 @@ function step(dt){
   reapWorms(dt);
   if(bannerT>0){bannerT-=dt;if(bannerT<=0)hideBanner();}
   if(bannerShortT>0){bannerShortT-=dt;if(bannerShortT<=0&&bannerShort){const b=document.getElementById('banner');b.textContent=bannerShort;b.classList.add('mini');}}
-  if(infoLock>0)infoLock-=dt;
 }
 function frame(now){
   let dt=Math.min(.1,(now-last)/1000);last=now;
@@ -3167,7 +3299,8 @@ function frame(now){
   else T+=dt*.3;
   updateHold();updateDebris(dt);
   render();
-  hudT-=dt;if(hudT<=0){hudT=.25;updateHUD();updateTut();rainSound();if(!selWorm&&infoLock<=0&&!document.getElementById('info').dataset.static){}}
+  hudT-=dt;if(hudT<=0){hudT=.25;updateHUD();updateTut();rainSound();}
+  infoTick(dt);
   saveT+=dt;if(saveT>8){saveT=0;save();}
   requestAnimationFrame(frame);
 }
@@ -3176,11 +3309,11 @@ if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe(document.getEl
 window.addEventListener('pagehide',save);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 if(!load())newGame();
-buildTools();toolInfo();resize();
+buildTools();updateHUD();resize();
 let seen=false;try{seen=!!localStorage.getItem(KEY+'-seen')}catch(e){}
 if(G.over)gameOver();else if(!seen&&G.tut>=0)welcome();
 if(G.moved){G.moved=false;toast('<span class="t">🏡 Talo muutti isompaan puutarhaan!</span><br>Sadevesi kerätään nyt kaivolla – vesi säilyy nyt kaivossa eikä kellarissa. Avaa ⟦K⟧ Kaivo ja syvennä sitä ⛏️ kaivamalla. Portaita 🚪 voi rakentaa heti.');}
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{dirty=true;});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{dirty=true;measurePads();});
 requestAnimationFrame(frame);
 window.__bfs=bfs;window.__mt={addRoom,spawnWorm,route,get G2(){return G},killWorm,multaCap,get fmat(){return fmat},hasFloor,ladderAt,seasonI,frostDepth,coldAt,SLEN,get cam(){return{camX,camY,S,S0,zoom,viewW,viewH}},get bird(){return bird},lookAt,setZoom,get mole(){return mole},get G(){return G},get lift(){return lift},get leaves(){return leaves},step,tap,startEvent,activateEvent,fest,festSteps,save,stepCA,syncTerrain,get fineDirty(){return fineDirty},get rockets(){return rockets},get floats(){return floats},rocket,feasting,mieli,festMood,kokkoOK,set tool(v){tool=v}};
 </script>
