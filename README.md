@@ -39,7 +39,6 @@ aukeaa omasta kuvakkeestaan koko näytöllä.
 Selaintesti pelaa opastuksen läpi ja tarkistaa, että talo säilyy sivun uudelleenlatauksessa.
 Toinen testi juhlii juhannuksen ja tarkistaa, että juhlat, ilotulitus ja taulut ilahduttavat matoja.
 Kolmas testi tarkistaa, että valikot mahtuvat tabletin ja puhelimen ruudulle eivätkä peitä kartan reunoja.
-Neljäs testi tarkistaa, että nipistys ja tuplanapautus eivät zoomaa selaimen sivua mutta pelin oma zoomaus toimii.
 Tarvitset Node.js:n (versio 20 tai uudempi). Peli itse ei tarvitse testin paketteja.
 
 Ensimmäisellä kerralla:
@@ -62,6 +61,7 @@ npm test
 - Peli täyttää koko ruudun, ja valikot leijuvat sen päällä: työkalut vasemmalla (pystyruudulla alhaalla), talon luvut ylhäällä. Lukuja napauttamalla aukeaa Talon tila, ja työkaluvalikko sulkeutuu valinnan jälkeen
 - Peli alkaa pinnalta: madot saapuvat, ja opastus neuvoo kahdeksan askelta (sisäänkäynti, käytävä, keittiö, makuuhuone, lehti, kaivo, kylpyhuone ja alakerta tikkaineen)
 - Ääniefektit WebAudiolla (ei äänitiedostoja), mykistys yläpalkin kaiutinnapista
+- Selaimen oma nipistys- ja tuplanapautuszoomaus on estetty (testi `zoomaus.test.js`); kartan nipistys zoomaa vain peliä
 
 ### Kaivaminen ja syvyydet
 
