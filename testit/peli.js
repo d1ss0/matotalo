@@ -6,11 +6,11 @@ const OSOITE = 'http://matotalo.test/';
 export const TAIVAS = 3; // SKY: maanpinnan yläpuolella olevat ruudut
 
 // Peli tarjoillaan suoraan levyltä. Muut pyynnöt (fontti, kuvakkeet) estetään, joten verkkoa ei tarvita.
-export async function avaaPeli(t) {
+export async function avaaPeli(t, koko = { width: 1280, height: 800 }) {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const selain = await chromium.launch();
   t.after(() => selain.close());
-  const sivu = await selain.newPage({ viewport: { width: 1280, height: 800 } });
+  const sivu = await selain.newPage({ viewport: koko });
   sivu.setDefaultTimeout(10_000);
   const virheet = [];
   sivu.on('pageerror', e => virheet.push(e.message));
