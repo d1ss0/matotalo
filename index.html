@@ -18,8 +18,8 @@
 :root{--ink:#33261c;--paper:#fbf4e4;--line:#e3d3b4;--panel:rgba(44,29,19,.95);--panel2:rgba(255,232,190,.09);--edge:rgba(255,224,170,.17);--cream:#fbefd8;--dim:#cdb897;--amber:#ffc94d;--leaf:#6cc28a;--bad:#ff8f7a;
   --shadow:0 1px 0 rgba(255,232,190,.12) inset,0 4px 14px rgba(24,12,4,.34);--sans:'Nunito',ui-rounded,'SF Pro Rounded',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--hand:'Patrick Hand','Comic Sans MS','Chalkboard SE',cursive;--gap:8px}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#2b1d14;font-family:var(--sans);font-weight:600;color:var(--ink);overscroll-behavior:none}
-body{height:100vh;height:100dvh;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overflow:hidden}
+html,body{margin:0;height:100%;background:#2b1d14;font-family:var(--sans);font-weight:600;color:var(--ink);overscroll-behavior:none;touch-action:pan-x pan-y}
+body{height:100vh;height:100dvh;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;margin:0;text-align:inherit}
 button:focus-visible,summary:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 svg.ico{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -3020,7 +3020,10 @@ cv.addEventListener('wheel',e=>{const p=cvPos(e);
   else{camX+=e.deltaX+(e.shiftKey?e.deltaY:0);camY+=e.shiftKey?0:e.deltaY;clampCam();}
   e.preventDefault();},{passive:false});
 cv.addEventListener('contextmenu',e=>e.preventDefault()); // pitkä painallus kaivaa, ei avaa valikkoa
-for(const t of ['gesturestart','gesturechange'])document.addEventListener(t,e=>e.preventDefault());
+// Selaimen oma zoomaus pois koko sivulta: Safari ei noudata viewportin user-scalable=no -asetusta. Pelin zoomaus kulkee pointer- ja wheel-tapahtumista.
+for(const t of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault();},{passive:false});
+document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault();},{passive:false});
 window.addEventListener('keydown',e=>{if(document.getElementById('overlay').style.display!=='none')return;const k=e.key,st=S*.8;
   if(k==='ArrowLeft')camX-=st;else if(k==='ArrowRight')camX+=st;else if(k==='ArrowUp')camY-=st;else if(k==='ArrowDown')camY+=st;
   else if(k==='+'||k==='=')setZoom(zoom*1.15,viewW/2,viewH/2);else if(k==='-')setZoom(zoom/1.15,viewW/2,viewH/2);else return;

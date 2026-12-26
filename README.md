@@ -61,6 +61,7 @@ npm test
 - Peli täyttää koko ruudun, ja valikot leijuvat sen päällä: työkalut vasemmalla (pystyruudulla alhaalla), talon luvut ylhäällä. Lukuja napauttamalla aukeaa Talon tila, ja työkaluvalikko sulkeutuu valinnan jälkeen
 - Peli alkaa pinnalta: madot saapuvat, ja opastus neuvoo kahdeksan askelta (sisäänkäynti, käytävä, keittiö, makuuhuone, lehti, kaivo, kylpyhuone ja alakerta tikkaineen)
 - Ääniefektit WebAudiolla (ei äänitiedostoja), mykistys yläpalkin kaiutinnapista
+- Selaimen oma nipistys- ja tuplanapautuszoomaus on estetty (testi `zoomaus.test.js`); kartan nipistys zoomaa vain peliä
 
 ### Kaivaminen ja syvyydet
 
