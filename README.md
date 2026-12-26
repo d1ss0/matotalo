@@ -39,6 +39,7 @@ aukeaa omasta kuvakkeestaan koko näytöllä.
 Selaintesti pelaa opastuksen läpi ja tarkistaa, että talo säilyy sivun uudelleenlatauksessa.
 Toinen testi juhlii juhannuksen ja tarkistaa, että juhlat, ilotulitus ja taulut ilahduttavat matoja.
 Kolmas testi tarkistaa, että valikot mahtuvat tabletin ja puhelimen ruudulle eivätkä peitä kartan reunoja.
+Neljäs testi tarkistaa, että madot kulkevat salakäytävää ja että napautus vain hidastaa myyrää.
 Tarvitset Node.js:n (versio 20 tai uudempi). Peli itse ei tarvitse testin paketteja.
 
 Ensimmäisellä kerralla:
@@ -75,6 +76,7 @@ npm test
 
 - Koti: sisäänkäynti, keittiö, makuuhuone, kaivo, kylpyhuone, ruokakomero, vessa, lastenhuone
 - Hyvinvointi: lääkäri, olohuone, askarteluhuone, takkahuone, salainen huone, linnunpelätin
+- Salaiseen huoneeseen mahtuu neljä matoa myyrältä piiloon. Kun salaisia huoneita on vähintään kaksi, niiden välillä kulkee salakäytävä, jota madot käyttävät oikotienä
 - Osa rakennuksista avautuu matomäärän mukaan: linnunpelätin (5), hissi (8), suurkeittiö ja makuusali (15), suurvarasto (20), Multatorni (22), sienitarha (25), juhlasali (30)
 - Multatorni: viisikerroksinen torni nurmelle, johon ylimääräinen multa viedään. Sienitarha muuttaa multaa ruoaksi ilman lehtiä
 
@@ -88,7 +90,7 @@ npm test
 ### Vuodenajat ja tapahtumat
 
 - Vuorokausi ja valaistus, neljä vuodenaikaa (2 pelipäivää / vuodenaika). Kesällä on valoisaa suurimman osan vuorokaudesta, talvella yö on päivää pidempi
-- Tapahtumat: sade, kuivuus, rastas, myyrä. Pedot ajetaan pois napauttamalla, ja myyrän rikkomat paikat korjataan Korjaa-työkalulla
+- Tapahtumat: sade, kuivuus, rastas, myyrä. Rastas ajetaan pois napauttamalla. Myyrä on sitkeämpi: napautus hidastaa sitä vain hetkeksi, joten madot tarvitsevat piilon. Myyrän rikkomat paikat korjataan Korjaa-työkalulla
 - Talvi: pakkasraja, suojasää ja ankarat talvet, lumikasat. Suihkulähteet jäätyvät talveksi ja tippuvat suojasäällä
 - Juhannus toisen kesäpäivän iltana: pelaaja valitsee kokolle paikan nurmelta, kerää oksia ja kukkakimppuja ja kokkauttaa juhlaruokaa; madot juhlivat kokon ympärillä seppeleet päässä
 - Talvijuhla toisen talvipäivän iltana: pelaaja koristelee juhlahuoneen, tekee lumikasoista lumilyhtyjä ja kokkauttaa juhlaruokaa; juhlassa madot tanssivat ja taivasta napauttamalla saa ilotulituksen
