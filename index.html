@@ -124,6 +124,7 @@ canvas{display:block;touch-action:none;position:absolute;left:0;top:0}
   #hudR{flex:1}.btns:not(#map){margin-left:auto}
   #stJuhla{padding:0 9px}
   .bars{grid-template-columns:repeat(3,1fr);gap:6px 12px}
+  #bSound{display:none} /* äänet ovat myös valikossa */
   .pin,.ttab{flex:1 1 auto;width:auto;min-width:46px;font-size:10.5px}.tsep{margin:6px 1px}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:0s!important;transition:none!important}.hint{box-shadow:0 0 0 3px var(--amber) inset}}
@@ -142,10 +143,26 @@ canvas{display:block;touch-action:none;position:absolute;left:0;top:0}
 .alku #card h1{font-size:44px;line-height:1.05;letter-spacing:.02em}
 .alku #card .act{flex-direction:column;align-items:stretch}.alku #card .act button{text-align:center;min-height:48px}
 .house{border-radius:12px;background:#f4e8cf;padding:10px 13px;font-weight:700}.house b{display:block}
-@media (max-height:480px){.alku #card{max-width:560px}.alku #card .logo{position:absolute;left:22px;top:18px;width:88px;height:88px;margin:0;border-radius:20px}.alku #card .in{position:relative;text-align:left;padding:16px 22px 14px 126px;min-height:120px}.alku #card .act{flex-direction:row}.alku #card .act button{flex:1}}
+@media (max-height:480px){.guide h1{display:none}#card.guide .in{padding-top:12px}#card.guide .act{padding-block:8px}.alku #card .act button{padding-inline:8px}.alku #card{max-width:560px}.alku #card .logo{position:absolute;left:22px;top:18px;width:88px;height:88px;margin:0;border-radius:20px}.alku #card .in{position:relative;text-align:left;padding:16px 22px 14px 126px;min-height:120px}.alku #card .act{flex-direction:row}.alku #card .act button{flex:1}}
 #card svg.ico{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em}
-#card details{border-top:1px solid var(--line)}
-#card summary{padding:12px 2px;font-weight:800;cursor:pointer}
+/* Ohjekirja: hakukenttä pysyy paikallaan ja kortti samankokoisena, kun sisältö vaihtuu */
+#card.guide{max-width:680px;height:min(760px,100%)}
+.guide .in{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+.search{position:relative;flex:none;margin:2px 0 10px;color:#7b6650}
+.search>svg.ico{position:absolute;left:13px;top:14px;width:20px!important;height:20px!important}
+.search input{width:100%;height:48px;padding:0 48px 0 42px;font:inherit;font-size:17px;color:var(--ink);background:#fffaf0;border:2px solid var(--line);border-radius:13px;outline:0;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
+.search input:focus{border-color:#cf952a}.search input::placeholder{color:#7b6650;opacity:1}.search input::-webkit-search-cancel-button{display:none}
+#hClear{position:absolute;right:2px;top:2px;width:44px;height:44px;text-align:center}
+#hBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -22px;padding:0 22px 14px}
+#hBody h2{margin:0 0 4px;font-family:var(--hand);font-weight:400;font-size:25px;line-height:1.2}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.topic{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 13px;border-radius:13px;background:#f4e8cf;line-height:1.25}
+.topic:active{transform:scale(.98)}.topic .e{flex:0 0 30px;font-size:25px;line-height:1;text-align:center}.topic small{display:block;margin-top:2px}
+.hback{display:block;min-height:40px;font-size:15px;font-weight:800;color:#7a4f12}
+.hitem{display:flex;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.hitem:first-child,h2+.hitem{border-top:0}
+.hitem>.e{flex:0 0 28px;font-size:21px;line-height:1.2;text-align:center}.hitem>div{min-width:0}#card .hitem p{margin:2px 0 0}#card .tp{margin-left:8px;font-size:12.5px}
+#card mark{background:#ffdf8c;color:inherit;border-radius:3px}
+#card .none{padding:14px 0}
 #card .meter{height:7px;border-radius:4px;background:#eadcc1;margin:7px 0 4px}#card .meter s{border-radius:4px;background:#3f9a68}
 .big{background:var(--amber);color:#3a2413;font-size:17px;font-weight:800;border-radius:12px;padding:10px 24px;box-shadow:0 2px 0 #cf952a}
 .big:active{transform:translateY(2px);box-shadow:none}
@@ -170,7 +187,8 @@ canvas{display:block;touch-action:none;position:absolute;left:0;top:0}
       <button class="hbtn" id="bSpeed" title="Nopeus ja tauko" aria-label="Nopeus ja tauko"></button>
       <button class="hbtn" id="bQuest" title="Tehtävät" aria-label="Tehtävät"></button>
       <button class="hbtn" id="bSound" title="Äänet päälle tai pois" aria-label="Äänet päälle tai pois"></button>
-      <button class="hbtn" id="bHelp" title="Ohje" aria-label="Ohje"></button>
+      <button class="hbtn" id="bHelp" title="Ohjekirja" aria-label="Ohjekirja"></button>
+      <button class="hbtn" id="bMenu" title="Valikko" aria-label="Valikko"></button>
     </div>
     </div>
   </div>
@@ -2643,13 +2661,15 @@ const ICONS={
   help:'<path d="M9 9.200a3.100 3.100 0 1 1 4.500 2.700c-1 .6-1.500 1.200-1.500 2.400M12 18v.01"/>',
   zoom:'<path d="M10.500 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM15.300 15.300 20.500 20.500M10.500 8v5M8 10.500h5"/>',
   locate:'<path d="M12 5.500a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM12 2.500v4M12 17.500v4M2.500 12h4M17.500 12h4"/>',
+  search:'<path d="M10.500 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM15.300 15.300 20.500 20.500"/>',
+  menu:'<path d="M4.500 7h15M4.500 12h15M4.500 17h15"/>',
   close:'<path stroke-width="2.500" d="M6 6l12 12M18 6 6 18"/>'};
 const svgIc=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
 const setHtml=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}}; // kirjoittaa vain muuttuneen sisällön
 const meter=(v,cap,col)=>`<i class="meter"><s style="width:${cap>0?clamp(Math.round(v/cap*100),0,100):0}%${col?';background:'+col:''}"></s></i>`;
 // Aloitus-, ohje- ja tehtäväkortit: vieritettävä sisältö ja alareunan napit, jotka pysyvät näkyvissä
 let pausedB=false; // oliko peli tauolla jo ennen korttia
-function openCard(html,actions,start=false){const o=document.getElementById('overlay');document.body.classList.toggle('alku',start);if(o.style.display==='none')pausedB=paused;paused=true;document.getElementById('card').innerHTML=wellIc(`<div class="in">${html}</div><div class="act">${actions}</div>`);o.style.display='flex';}
+function openCard(html,actions,start=false){const o=document.getElementById('overlay');document.body.classList.toggle('alku',start);if(o.style.display==='none')pausedB=paused;paused=true;const card=document.getElementById('card');card.className='';card.innerHTML=wellIc(`<div class="in">${html}</div><div class="act">${actions}</div>`);o.style.display='flex';}
 function closeCard(){document.body.classList.remove('alku');document.getElementById('overlay').style.display='none';paused=pausedB;}
 
 // ====== Työkalut ja syöte ======
@@ -3269,7 +3289,7 @@ function updateTut(){
       document.getElementById('tutSkip').onclick=()=>{endTut(true);updateTut();};
       const id=TUT[G.tut].tool.find(q=>!TOOL_PINS.includes(q));toolTab=id&&id!==tool?tabOf(id):'';buildTools();}}
 }
-// Aloitusruutu näkyy aina, kun peli avataan: tallessa olevaa taloa voi jatkaa tai aloittaa uuden pelin.
+// Aloitusruutu näkyy aina, kun peli avataan: tallessa olevaa taloa voi jatkaa tai aloittaa uuden pelin. Sama ruutu on pelin valikko.
 const LOGO='<img class="logo" src="icon-192.png" alt="">';
 function markSeen(){try{localStorage.setItem(KEY+'-seen','1')}catch(e){}}
 function welcome(note=''){
@@ -3279,12 +3299,14 @@ function welcome(note=''){
   `<button class="big" id="bGo">Aloita uusi peli</button>`,true);
   document.getElementById('bGo').onclick=()=>{closeCard();markSeen();};
 }
-function startScreen(onContinue){
+function startScreen(onContinue=()=>{}){
   const n=G.worms.length,h=G.rooms.length,se=SEASONS[seasonI()];
   openCard(`${LOGO}<h1>MATOTALO</h1>
   <p class="house"><b>${se.ic} ${se.name}, päivä ${Math.floor(G.time/DAY)+1}</b>${n===1?'1 mato':n+' matoa'}, ${h===1?'1 huone':h+' huonetta'}</p>`,
-  `<button class="big" id="bGo">Jatka peliä</button><button class="small" id="bNew">Uusi peli</button>`,true);
+  `<button class="big" id="bGo">Jatka peliä</button><button class="small" id="bGuide">Ohjekirja</button><button class="small" id="bSnd"></button><button class="small" id="bNew">Uusi peli</button>`,true);
   document.getElementById('bGo').onclick=()=>{closeCard();markSeen();onContinue();};
+  document.getElementById('bGuide').onclick=()=>help(()=>startScreen(onContinue));
+  const snd=document.getElementById('bSnd'),sndTxt=()=>{snd.textContent=SND.on?'Äänet: päällä':'Äänet: pois';};sndTxt();snd.onclick=()=>{toggleSound();sndTxt();};
   document.getElementById('bNew').onclick=()=>{
     // Takaisin-nappi on Uusi peli -napin paikalla, joten kaksoisnapautus ei hävitä taloa
     openCard(`${LOGO}<h1>Uusi peli?</h1><p>Nykyinen talo ja sen madot katoavat, eikä niitä saa takaisin.</p>`,
@@ -3293,71 +3315,114 @@ function startScreen(onContinue){
     document.getElementById('bBack').onclick=()=>startScreen(onContinue);};
 }
 
-// ====== Ohje ======
-function help(first){
-  openCard(`<h1>MATOTALO – yhteinen</h1>
-  <p>Rakenna madoille koti maan alle ja pidä ne tyytyväisinä ja turvassa!</p>
-  <details open><summary>Liikkuminen ja napit</summary><ul>
-  <li>👆 <b>Vedä sormella</b> (tai hiirellä) liikkuaksesi puutarhassa. Nipistä kahdella sormella tai paina ${svgIc('zoom')} nähdäksesi lähempää tai kauempaa. ${svgIc('locate')} vie takaisin kotiin.</li>
-  <li>⛏️ Kun <b>Kaiva</b> on valittuna, pidä sormea hetki pohjassa käytävän kohdalla. Kun rengas muuttuu keltaiseksi, vetäminen kaivaa. Tavallinen veto siirtää karttaa.</li>
-  <li>🍃🍳 <b>Pyydä madoilta</b>: madot toimivat itse, mutta napeista voit pyytää niitä hakemaan lehtiä tai kokkaamaan heti. Yksittäisen lehden saa haettua myös napauttamalla sitä.</li>
-  <li>📊 Napauta yläpalkin lukuja, niin <b>Talon tila</b> kertoo, mitä ne tarkoittavat ja mitä talosta puuttuu.</li>
-  <li>${svgIc('quest')} Yläpalkin <b>tehtävät</b> kertovat, mitä seuraavaksi kannattaa tavoitella. Tehdystä tehtävästä saa palkinnoksi aarteita.</li>
-  <li>${svgIc('sound')} Äänet saa pois yläpalkin kaiutinnapista. ${svgIc('play')} vaihtaa nopeutta ja pysäyttää pelin.</li>
-  </ul></details>
-  <details><summary>Ruoka, lehdet ja multa</summary><ul>
-  <li>🌳 Metsän puista putoaa lehtiä. Madot käyvät hakemassa ne pinnalta ja vievät <b>keittiöön</b>. Napauttamalla lehteä pyydät matoa hakemaan sen heti.</li>
-  <li>🍳 Keittiön kokkimato tekee lehdistä ruokaa 🍲 ja <b>multaa</b> 🟫. Nälkäiset madot käyvät syömässä.</li>
-  <li>🧺 Keittiöön mahtuu vain 6 lehteä. <b>Ruokakomeroon</b> mahtuu 30 – kerää sinne lehtiä talven varalle, niin kokki voi tehdä multaa talvellakin.</li>
-  <li>🟫 Multa on rakennusainetta: kaiva käytäviä ⛏️ ja rakenna huoneita.</li>
-  <li>🟫 Multaa mahtuu varastoon 150, ja jokainen ruokakomero tuo 100 lisää.</li>
-  </ul></details>
-  <details><summary>Rakentaminen ja kaivaminen</summary><ul>
-  <li>🪜 Päällekkäisten käytävien välissä on lattia. Rakenna <b>tikkaat</b> siihen kohtaan, josta haluat matojen kulkevan kerrosten väliä.</li>
-  <li>🚪 Madot kulkevat pinnalle <b>sisäänkäynnin</b> kautta. Rakenna sisäänkäyntejä puiden lähelle, niin lehtien haku nopeutuu. 🛗 <b>Hissin</b> saa rakentaa, kun talossa on asunut 8 matoa.</li>
-  <li>🧱 Syvemmällä maa muuttuu: <b>savikerros</b> (2 🟫/ruutu) ja <b>syvämaa</b> (3 🟫/ruutu). Syvältä löytyy enemmän aarteita – ja kimaltavasta savesta <b>kristalliluolia</b>. Aivan pohjalla odottavat muinaisen matokaupungin rauniot.</li>
-  <li>✨ Kaivaessa maan alta löytyy <b>aarteita</b> 🪙🐚🏺💎 – syvältä jalokiviä. Rakenna 💰 <b>Aarrekammio</b>, niin madot kantavat aarteet sinne. Aarteilla rakennetaan hienoja juttuja: 🖼️ taulu ja ✨ kristallikruunu ilahduttavat huoneessa olevia matoja, ⛲ suihkulähde pinnalla kulkevia.</li>
-  <li>🔓 Kun talossa on asunut tarpeeksi matoja, avautuu <b>isoja rakennuksia</b>: hissi (8 🪱), suurkeittiö ja makuusali (15 🪱), suurvarasto (20 🪱), Multatorni (22 🪱), sienitarha (25 🪱) ja juhlasali (30 🪱). Talon tilasta näet, mitä avautuu seuraavaksi.</li>
-  <li>🗼 <b>Multatorniin</b> voi viedä ylimääräisen mullan: joka kerroksesta saa aarteita, ja ylpeiden matojen ilo kuluu hitaammin. 🍄 <b>Sienitarha</b> kasvattaa mullasta ruokaa ilman lehtiä, myös talvella.</li>
-  </ul></details>
-  <details><summary>Vesi</summary><ul>
-  <li>⟦K⟧ <b>Kaivo</b> on aukko nurmikatossa, josta sade sataa sisään. Syvennä sitä ⛏️ kaivamalla sen alta. Kaivon vesi on matojen vesivarasto: se vähenee käytössä ja hitaasti itsestään. Syvälle kaivettuun kaivoon tihkuu vähän <b>pohjavettä</b>, mutta sadevettäkin tarvitaan. Älä kaiva käytävää kaivon viereen – vesi valuu sisään!</li>
-  <li>💧 Madot kuivuvat, varsinkin kuivalla kaudella ☀️. <b>Kylpyhuone</b> kostuttaa ne, mutta kuluttaa vesivarastoa.</li>
-  <li>🪣 Jos käytäviin valuu vettä, napauta vettä 👆 Valitse-työkalulla: madot kauhovat sen ämpärillä pois ja kaatavat kaivoon, jos siellä on tilaa. Vesi myös imeytyy itsestään hiljalleen maahan ja lattialautojen läpi.</li>
-  </ul></details>
-  <details><summary>Matojen elämä</summary><ul>
-  <li>💭 Madon ajatuskupla kertoo, mitä se kaipaa. Napauta matoa nähdäksesi sen tarpeet.</li>
-  <li>🌙 Yöllä madot nukkuvat <b>makuuhuoneessa</b> (4 paikkaa). Joskus joku valvoo iltayön töissä tai herää aikaisin – silloin sillä on otsalamppu. Uupunut mato ottaa nokoset päivälläkin.</li>
-  <li>🚽 Madot tarvitsevat <b>vessan</b>. Jos mato ei ehdi sinne, lattialle jää sotku 💩, joka vie lähellä olevilta madoilta iloa ja siisteyttä (kylpy auttaa). Sotku häviää aikanaan – tai heti, kun napautat sitä.</li>
-  <li>🍼 Tyytyväiset madot saavat vauvoja <b>lastenhuoneessa</b> (jokainen lastenhuone antaa tilaa kolmelle madolle lisää).</li>
-  <li>👵 Madot <b>vanhenevat</b>: vanhus muuttuu harmaaksi ja hitaaksi ja nukkuu lopulta pois. Pidä huolta, että lastenhuoneessa kasvaa uusia matoja. Madon iän näet napauttamalla sitä.</li>
-  <li>💀 <b>Madot voivat kuolla.</b> Rastas tai myyrä voi napata heikon madon. Mato kuolee myös, jos se on liian kauan ilman ruokaa tai kylmässä – 🆘 varoittaa ajoissa. Jos kaikki madot kuolevat, peli päättyy.</li>
-  </ul></details>
-  <details><summary>Vaarat</summary><ul>
-  <li>🐦 Rastas nokkii pinnalla lehtiä hakevia matoja. 🐾 Myyrä tulee nurmea pitkin, matojen sisäänkäynnistä tai kaivautuu esiin talon vierestä ja saalistaa lähintä matoa – rakenna <b>salainen huone</b> piiloksi! Rastas lähtee, kun napautat sitä kolmesti. Myyrä on sitkeämpi: napautus vain hidastaa sitä hetkeksi.</li>
-  <li>🗝️ Salaiseen huoneeseen mahtuu 4 matoa. Kahden salaisen huoneen välille avautuu <b>salakäytävä</b>, josta madot oikaisevat arkenakin. Pisin matka lyhenee eniten, joten rakenna huoneet kauas toisistaan.</li>
-  <li>🚨 Jos myyrä tulee yöllä, kaikki heräävät ja menevät suojaan.</li>
-  <li>🧱 Myyrä rikkoo huoneita ja jättää käytäviä ja reikiä nurmikattoon, joista sadevesi valuu sisään. Korjaa ne 🧱 Korjaa-työkalulla!</li>
-  <li>🧑‍🌾 <b>Linnunpelätin</b> avautuu, kun talossa on asunut 5 matoa. Rastas ei laskeudu pelättimen lähelle, ja sen suojassa madot hakevat lehtiä rastaankin aikana. Rakenna useampi, niin suojattu alue kasvaa.</li>
-  </ul></details>
-  <details><summary>Vuodenajat ja juhlat</summary><ul>
-  <li>🌱🌻🍂❄️ <b>Vuodenajat</b> vaihtuvat kahden päivän välein. Keväällä sataa, kesällä on kuivaa, ja syksyllä lehtiä putoaa paljon – kerää silloin ruokaa varastoon.</li>
-  <li>❄️ Talvella madot pysyvät kotona ja elävät varastoilla. <b>Pakkanen</b> hiipii pinnalta maahan, ja madot palelevat pakkasrajan yläpuolella: kaiva syvemmälle tai rakenna <b>takkahuone</b> 🔥.</li>
-  <li>❄️ Talvella madot pysyvät kotona. Suojasäällä lumi sulaa kaivoihin, mutta ankarana talvena ei – kerää vettä talteen syksyn sateista. Napauta pinnan <b>lumikasoja</b>, niin saat vähän vettä 💧.</li>
-  <li>🌼 <b>Juhannusta</b> vietetään toisen kesäpäivän iltana. Valitse kokolle paikka nurmelta 🌼-työkalulla. Napauta nurmelta oksia 🪵 ja kukkakimppuja 🌼 ja kokatkaa juhlaruokaa 🍲.</li>
-  <li>🎊 <b>Talvijuhla</b> vietetään toisen talvipäivän iltana. Koristele sitä varten huone 🎊-työkalulla. Tee lumikasoista kolme lumilyhtyä 🏮 ja kokatkaa juhlaruokaa 🍲, niin palkinto on suurempi. Juhlan aikana saat ilotulituksen napauttamalla taivasta.</li>
-  <li>💛 Mitä paremmin <b>juhla</b> on valmisteltu, sitä kauemmin juhlijoiden <b>juhlamieli</b> kestää: sen aikana ilo ei kulu itsestään. Ilotulitus ilahduttaa kaikkia hereillä olevia matoja, ja 🖼️ taulun tai ✨ kruunun eteen madot pysähtyvät välillä ihailemaan.</li>
-  </ul></details>`,
-  `<button class="big" id="bGo">${first?'Aloitetaan!':'Jatka'}</button>${first?'':'<button class="small" id="bNew">Uusi peli</button>'}`);
-  document.getElementById('bGo').onclick=()=>{closeCard();try{localStorage.setItem(KEY+'-seen','1')}catch(e){}};
-  const nb=document.getElementById('bNew');if(nb)nb.onclick=()=>{nb.textContent='Varmasti? Napauta uudelleen';nb.onclick=startNewGame;};
+// ====== Ohjekirja ======
+// Aihe: [kuvake, nimi, kuvaus, kohdat]. Kohta: [kuvake, otsikko, teksti, hakusanat]. Hakusanat eivät näy: niissä on muotoja, joita teksti ei sisällä.
+const OHJE=[
+  ['👆','Liikkuminen ja napit','Kartta, valikko, nopeus ja äänet',[
+    ['👆','Kartalla liikkuminen',`Vedä sormella tai hiirellä. Nipistä kahdella sormella tai paina ${svgIc('zoom')}, niin näet lähempää tai kauempaa. ${svgIc('locate')} vie takaisin kotiin.`,'zoomaus zoomaa lähennä loitonna suurennuslasi kamera siirry'],
+    ['🍃','Pyydä madoilta','Madot toimivat itse, mutta <b>Työkalut</b>-valikosta voit pyytää niitä hakemaan lehtiä tai kokkaamaan heti. Yksittäisen lehden saa haettua napauttamalla sitä.','käske komenna'],
+    ['📊','Talon tila','Napauta yläpalkin lukuja, niin näet, mitä ne tarkoittavat ja mitä talosta puuttuu.','luvut mittarit numerot'],
+    [svgIc('quest'),'Tehtävät','Yläpalkin tehtävänappi kertoo, mitä seuraavaksi kannattaa tavoitella. Tehdystä tehtävästä saa aarteita.','tavoite tavoitteet palkinto quest'],
+    [svgIc('play'),'Nopeus ja tauko','Nappi vaihtaa nopeutta ja pysäyttää pelin.','nopeammin hitaammin pysäytä pause'],
+    [svgIc('sound'),'Äänet','Äänet saa päälle ja pois valikosta. Isolla ruudulla kaiutinnappi on myös yläpalkissa.','ääni mykistys hiljaa musiikki'],
+    [svgIc('menu'),'Uusi peli','Avaa yläpalkin valikko ja valitse Uusi peli. Peli tallentuu itsestään, ja uusi peli korvaa vanhan talon.','aloita alusta tallennus tallenna lopeta valikko'],
+  ]],
+  ['🍲','Ruoka, lehdet ja multa','Syöminen, varastot ja rakennusaine',[
+    ['🌳','Lehdet','Puista putoaa lehtiä. Madot hakevat ne pinnalta ja vievät <b>keittiöön</b>. Napauta lehteä, niin mato hakee sen heti.','lehti lehden'],
+    ['🍳','Ruoan tekeminen','Keittiön kokkimato tekee lehdistä ruokaa 🍲 ja <b>multaa</b> 🟫. Nälkäiset madot käyvät syömässä.','ruoka nälkä syö syödä kokkaa kokki'],
+    ['🧺','Lehtien varastointi','Keittiöön mahtuu vain 6 lehteä, mutta <b>ruokakomeroon</b> 30. Kerää sinne lehtiä talven varalle, niin kokki voi tehdä multaa talvellakin.','varasto talvi säilytys lehti'],
+    ['🟫','Multa','Multa on rakennusainetta: sillä kaivetaan käytäviä ja rakennetaan huoneita. Sitä mahtuu varastoon 150, ja jokainen ruokakomero tuo 100 lisää.','mullan raha maksaa hinta varasto'],
+  ]],
+  ['⛏️','Kaivaminen ja rakentaminen','Käytävät, tikkaat, savi ja aarteet',[
+    ['⛏️','Kaivaminen vetämällä','Kun <b>Kaiva</b> on valittuna, pidä sormea hetki pohjassa käytävän kohdalla. Kun rengas muuttuu keltaiseksi, vetäminen kaivaa. Tavallinen veto siirtää karttaa.','kaiva kaivaa käytävä tunneli'],
+    ['🪜','Tikkaat','Päällekkäisten käytävien välissä on lattia. Rakenna tikkaat siihen kohtaan, josta haluat matojen kulkevan kerrosten väliä.','tikas portaat kerros lattia'],
+    ['🚪','Reitti pinnalle','Madot kulkevat pinnalle <b>sisäänkäynnin</b> kautta. Rakenna sisäänkäyntejä puiden lähelle, niin lehtien haku nopeutuu.','ovi ulos'],
+    ['🧱','Savi ja syvämaa','Syvemmällä kaivaminen maksaa enemmän: <b>savi</b> 2 🟫 ja <b>syvämaa</b> 3 🟫 ruudulta. Syvältä löytyy enemmän aarteita, ja kimaltavasta savesta <b>kristalliluolia</b>. Aivan pohjalla odottavat muinaisen matokaupungin rauniot.','savikerros syvällä luola kristalli rauniot hinta'],
+    ['💰','Aarteet','Kaivaessa löytyy aarteita 🪙🐚🏺💎. Rakenna <b>aarrekammio</b>, niin madot kantavat ne talteen. Aarteilla saa tauluja 🖼️, kristallikruunuja ✨ ja suihkulähteitä ⛲, jotka ilahduttavat matoja.','aarre kolikko jalokivi timantti raha'],
+    ['🔓','Isot rakennukset','Osa rakennuksista avautuu, kun talossa on asunut tarpeeksi matoja. Hinnat ja matomäärät ovat <b>Rakennukset</b>-aiheessa, ja Talon tila kertoo, mitä avautuu seuraavaksi.','lukko lukittu avaa avautuu'],
+  ]],
+  ['💧','Vesi','Kaivo, kylpy ja tulvat',[
+    ['⟦K⟧','Kaivo','Kaivo on aukko nurmikatossa, josta sade sataa sisään. Syvennä sitä ⛏️ kaivamalla sen alta. Kaivon vesi on matojen vesivarasto, ja se vähenee käytössä ja hitaasti itsestään. Älä kaiva käytävää kaivon viereen, sillä vesi valuu sisään!','vesi vettä veden sadevesi'],
+    ['🌊','Pohjavesi','Syvälle kaivettuun kaivoon tihkuu vähän pohjavettä, mutta sadevettäkin tarvitaan.','vesi vettä kuivuus'],
+    ['🛁','Kuivuvat madot','Madot kuivuvat, varsinkin kuivalla kaudella ☀️. <b>Kylpyhuone</b> kostuttaa ne, mutta kuluttaa vesivarastoa.','kuiva kosteus kuivuus kylpy pesu'],
+    ['🪣','Vettä käytävissä','Napauta vettä 👆 Valitse-työkalulla, niin madot kauhovat sen ämpärillä kaivoon, jos siellä on tilaa. Vesi myös imeytyy itsestään hiljalleen maahan.','tulva vesi märkä'],
+  ]],
+  ['🪱','Matojen elämä','Tarpeet, uni, vauvat ja vanheneminen',[
+    ['💭','Madon tarpeet','Ajatuskupla kertoo, mitä mato kaipaa. Napauta matoa, niin näet sen tarpeet ja iän.','tarve ilo terveys mittari surullinen'],
+    ['🌙','Yö ja uni','Yöllä madot nukkuvat <b>makuuhuoneessa</b> (4 paikkaa). Joskus joku valvoo töissä otsalamppu päässä. Uupunut mato ottaa nokoset päivälläkin.','nukkuu nukkua väsynyt lepo sänky'],
+    ['🚽','Vessa ja sotku','Jos mato ei ehdi <b>vessaan</b>, lattialle jää sotku 💩, joka vie lähellä olevilta iloa ja siisteyttä. Sotku häviää aikanaan tai heti, kun napautat sitä.','wc kakka lika siivoa siivous pissa'],
+    ['🍼','Vauvat','Tyytyväiset madot saavat vauvoja <b>lastenhuoneessa</b>. Jokainen lastenhuone antaa tilaa kolmelle madolle lisää.','vauva lisää matoja lapsi syntyy'],
+    ['👵','Vanheneminen','Vanha mato muuttuu harmaaksi ja hitaaksi ja nukkuu lopulta pois. Pidä huolta, että lastenhuoneessa kasvaa uusia matoja.','ikä vanhus vanha kuolema'],
+    ['🆘','Madot voivat kuolla','Rastas tai myyrä voi napata heikon madon. Mato kuolee myös, jos se on liian kauan ilman ruokaa tai kylmässä. 🆘 varoittaa ajoissa. Jos kaikki madot kuolevat, peli päättyy.','kuolee kuolema nälkä pakkanen sairas'],
+  ]],
+  ['🐾','Vaarat','Rastas, myyrä ja korjaaminen',[
+    ['🐦','Rastas','Rastas nokkii pinnalla lehtiä hakevia matoja. Se lähtee, kun napautat sitä kolmesti. <b>Linnunpelätin</b> pitää sen loitolla ja suojaa lehtien hakijoita.','lintu linnun rastaan'],
+    ['🐾','Myyrä','Myyrä tulee nurmea pitkin, sisäänkäynnistä tai kaivautuen talon vierestä ja saalistaa lähintä matoa. Napautus vain hidastaa sitä hetkeksi, joten rakenna <b>salainen huone</b> piiloksi. Yölläkin kaikki heräävät ja menevät suojaan.','piilo suoja'],
+    ['🗝️','Salakäytävä','Salaiseen huoneeseen mahtuu 4 matoa. Kahden salaisen huoneen välille avautuu <b>salakäytävä</b>, josta madot oikaisevat arkenakin. Pisin matka lyhenee eniten, joten rakenna huoneet kauas toisistaan.','piilo oikotie'],
+    ['🧱','Myyrän jälkien korjaus','Myyrä rikkoo huoneita ja jättää käytäviä ja reikiä nurmikattoon, joista sadevesi valuu sisään. Korjaa ne 🧱 Korjaa-työkalulla.','korjaa rikki reikä'],
+  ]],
+  ['🍂','Vuodenajat ja juhlat','Talvi, juhannus ja talvijuhla',[
+    ['🌱','Vuodenajat','Vuodenaika vaihtuu kahden päivän välein. Keväällä sataa, kesällä on kuivaa ja syksyllä putoaa paljon lehtiä. Kerää silloin ruokaa varastoon.','kevät kesä syksy talvi sade vuosi'],
+    ['❄️','Talvi ja pakkanen','Talvella madot pysyvät kotona ja elävät varastoilla. Madot palelevat pakkasrajan yläpuolella: kaiva syvemmälle tai rakenna <b>takkahuone</b> 🔥.','kylmä lumi lämmin lämpö palelee'],
+    ['🌨️','Vettä talvella','Suojasäällä lumi sulaa kaivoihin, mutta ankarana talvena ei, joten kerää vettä syksyn sateista. Napauta pinnan <b>lumikasoja</b>, niin saat vähän vettä 💧.','talvi vesi'],
+    ['🌼','Juhannus','Juhannusta vietetään toisen kesäpäivän iltana. Valitse kokolle paikka nurmelta 🌼-työkalulla. Napauta nurmelta oksia 🪵 ja kukkakimppuja 🌼 ja kokatkaa juhlaruokaa 🍲.','kokko juhla juhlat kesä'],
+    ['🎊','Talvijuhla','Talvijuhlaa vietetään toisen talvipäivän iltana. Koristele huone 🎊-työkalulla, tee lumikasoista kolme lumilyhtyä 🏮 ja kokatkaa juhlaruokaa 🍲. Juhlan aikana saat ilotulituksen napauttamalla taivasta.','joulu juhla juhlat raketti'],
+    ['💛','Juhlamieli','Mitä paremmin juhla on valmisteltu, sitä kauemmin juhlamieli kestää: sen aikana ilo ei kulu itsestään. Ilotulitus ilahduttaa kaikkia hereillä olevia matoja, ja taulun tai kruunun eteen madot pysähtyvät välillä ihailemaan.','ilo juhlat'],
+  ]],
+  // Rakennusten hinnat ja kuvaukset tulevat suoraan pelin omista tiedoista, joten ne pysyvät ajan tasalla.
+  ['🏠','Rakennukset','Kaikki huoneet ja hinnat',TOOL_TABS.flatMap(t=>t[2]).filter(id=>ROOMS[id]).map(id=>{const d=ROOMS[id];
+    return [d.ic,d.name,`<small>${d.gem?d.gem+' 💰':d.cost+' 🟫'}${UNLOCK[id]?` · avautuu, kun talossa on asunut ${UNLOCK[id]} matoa`:''}</small><br>${d.desc}`,'huone hinta rakenna'];})],
+];
+const letter=ch=>!!ch&&/[a-zåäö]/.test(ch);
+const lower=s=>s.toLowerCase(),fold=s=>lower(s).replace(/[åä]/g,'a').replace(/ö/g,'o'); // merkkimäärä säilyy, joten kohdat täsmäävät alkuperäiseen tekstiin
+// Sanan paikka tekstissä. Ääkköset saa jättää pois, ja lyhyt sana kelpaa vain sanan alusta (ilo ei löydä sanaa piiloon).
+function wordAt(text,w,from=0){const s=/[åäö]/.test(w)?lower(text):fold(text);
+  for(let i=s.indexOf(w,from);i>=0;i=s.indexOf(w,i+1))if(w.length>3||!letter(lower(text[i-1]||'')))return i;
+  return -1;}
+const OHJE_ITEMS=OHJE.flatMap(([,topic,,items])=>items.map(it=>({topic,it,head:it[1],all:[it[1],it[2].replace(/<[^>]*>/g,' '),it[3]].join(' ')})));
+const SKIP_WORDS=['miten','mitä','mita','mikä','mika','mistä','mista','missä','missa','miksi','kuinka','voiko','voin','saan','saako','pitää','pitaa','lisää','lisaa','kun','jos'];
+function searchHelp(q){
+  let ws=lower(q).split(/[\s.,!?]+/).filter(w=>w.length>1);
+  const main=ws.filter(w=>w.length>2&&!SKIP_WORDS.includes(w));if(main.length)ws=main;
+  // taivutettu sana lyhenee lopusta, kunnes se löytyy otsikosta (multaa -> multa) tai muuten tekstistä
+  ws=ws.map(w=>{for(const k of ['head','all'])for(let n=w.length;n>=Math.max(Math.min(4,w.length),w.length-3);n--){const p=w.slice(0,n);if(OHJE_ITEMS.some(e=>wordAt(e[k],p)>=0))return p;}return '';}).filter(Boolean);
+  const hits=OHJE_ITEMS.map(e=>({e,n:ws.filter(w=>wordAt(e.all,w)>=0).length,h:ws.filter(w=>wordAt(e.head,w)>=0).length})),best=Math.max(1,...hits.map(h=>h.n));
+  return {ws,hits:hits.filter(h=>h.n===best).sort((a,b)=>b.h-a.h).map(h=>h.e)};}
+function markWords(el,ws){
+  const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[];while(tw.nextNode())nodes.push(tw.currentNode);
+  for(let n of nodes)for(;;){let at=-1,len=0;for(const w of ws){const i=wordAt(n.data,w);if(i>=0&&(at<0||i<at)){at=i;len=w.length;}}
+    if(at<0)break;
+    const hit=n.splitText(at),m=document.createElement('mark');n=hit.splitText(len);hit.replaceWith(m);m.appendChild(hit);}}
+const helpItem=(it,topic='')=>`<div class="hitem"><span class="e">${it[0]}</span><div><b>${it[1]}</b>${topic?`<small class="tp">${topic}</small>`:''}<p>${it[2]}</p></div></div>`;
+// back: mihin alareunan nappi palaa. Ilman sitä nappi jatkaa peliä.
+function help(back){
+  openCard(`<h1>Ohjekirja</h1><div class="search">${svgIc('search')}<input id="hSearch" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Hae, esim. vesi tai myyrä" aria-label="Hae ohjeista"><button id="hClear" aria-label="Tyhjennä haku" hidden>${svgIc('close')}</button></div><div id="hBody" aria-live="polite"></div>`,
+  `<button class="big" id="bGo">${back?'Takaisin':'Jatka peliä'}</button>`);
+  document.getElementById('card').className='guide';
+  document.getElementById('bGo').onclick=back||closeCard;
+  const inp=document.getElementById('hSearch'),clr=document.getElementById('hClear'),body=document.getElementById('hBody');
+  const show=h=>{body.innerHTML=wellIc(h);body.scrollTop=0;};
+  const topics=()=>{show(`<div class="topics">${OHJE.map(([ic,name,d])=>`<button class="topic"><span class="e">${ic}</span><span><b>${name}</b><small>${d}</small></span></button>`).join('')}</div>`);
+    body.querySelectorAll('.topic').forEach((b,i)=>b.onclick=()=>{sfx('click');topic(OHJE[i]);});};
+  const topic=([,name,,items])=>{show(`<button class="hback" id="hBack">‹ Kaikki aiheet</button><h2>${name}</h2>${items.map(it=>helpItem(it)).join('')}`);
+    document.getElementById('hBack').onclick=()=>{sfx('click');topics();};};
+  const search=()=>{const q=inp.value.trim();clr.hidden=!inp.value;
+    if(q.length<2){topics();return;}
+    const {ws,hits}=searchHelp(q);
+    show(hits.length?hits.map(e=>helpItem(e.it,e.topic)).join(''):'<p class="none">Haulla ei löytynyt ohjeita. Kokeile toista sanaa, esimerkiksi vesi, ruoka tai talvi.</p>');
+    markWords(body,ws);};
+  inp.oninput=search;inp.onkeydown=e=>{if(e.key==='Enter')inp.blur();}; // Enter piilottaa näppäimistön tulosten tieltä
+  clr.onclick=()=>{inp.value='';search();inp.focus();};
+  topics();
 }
-for(const [id,k] of [['bHelp','help'],['bQuest','quest'],['bZoom','zoom'],['bHome','locate'],['infoX','close']])setHtml(document.getElementById(id),svgIc(k));
-document.getElementById('bHelp').onclick=()=>help(false);
+for(const [id,k] of [['bHelp','help'],['bMenu','menu'],['bQuest','quest'],['bZoom','zoom'],['bHome','locate'],['infoX','close']])setHtml(document.getElementById(id),svgIc(k));
+document.getElementById('bHelp').onclick=()=>{sfx('click');help();};
+document.getElementById('bMenu').onclick=()=>{sfx('click');startScreen();};
 document.getElementById('stats').onclick=()=>{sfx('click');statsCard();};
 document.getElementById('bQuest').onclick=document.getElementById('stJuhla').onclick=()=>{sfx('click');questCard();};
-document.getElementById('bSound').onclick=()=>{SND.on=!SND.on;try{localStorage.setItem('matotalo-sound',SND.on?'1':'0')}catch(e){}
-  if(SND.on){audioInit();if(SND.ac)SND.ac.resume().then(()=>sfx('chime'));}else if(SND.rainGain&&SND.ac)SND.rainGain.gain.setTargetAtTime(0,SND.ac.currentTime,.1);soundBtn();};
+function toggleSound(){SND.on=!SND.on;try{localStorage.setItem('matotalo-sound',SND.on?'1':'0')}catch(e){}
+  if(SND.on){audioInit();if(SND.ac)SND.ac.resume().then(()=>sfx('chime'));}else if(SND.rainGain&&SND.ac)SND.rainGain.gain.setTargetAtTime(0,SND.ac.currentTime,.1);soundBtn();}
+document.getElementById('bSound').onclick=toggleSound;
 // selain sallii äänet vasta käyttäjän kosketuksen jälkeen
 window.addEventListener('pointerdown',()=>{if(!SND.on)return;audioInit();if(SND.ac&&SND.ac.state!=='running')SND.ac.resume();},true);
 soundBtn();

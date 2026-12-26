@@ -74,9 +74,9 @@ test('nälkävaroitus näkyy myös uudessa pelissä', { timeout: 60_000 }, async
   await aloita(sivu);
   await sivu.evaluate(() => { window.__mt.G.time = 3000; });
   assert.ok(await naannyta(sivu), 'Varoitus puuttui jo ensimmäisestä pelistä');
-  await sivu.locator('#bHelp').click();
+  await sivu.locator('#bMenu').click();
   await sivu.locator('#bNew').click();
-  await sivu.locator('#bNew').click();
+  await sivu.locator('#bYes').click();
   await sivu.locator('#tutSkip').click();
   assert.ok(await naannyta(sivu), 'Varoitus puuttui uudesta pelistä');
 });
@@ -122,9 +122,9 @@ test('kortin sulkeminen ei lopeta taukoa', { timeout: 60_000 }, async t => {
   await sivu.locator('#bQuest').click();
   await sivu.locator('#bGo').click();
   assert.equal(await kulkee(), false, 'Tauko päättyi kortin sulkemiseen');
-  await sivu.locator('#bHelp').click();
+  await sivu.locator('#bMenu').click();
   await sivu.locator('#bNew').click();
-  await sivu.locator('#bNew').click();
+  await sivu.locator('#bYes').click();
   assert.equal(await kulkee(), true, 'Uusi peli jäi tauolle');
 });
 

@@ -65,7 +65,9 @@ Myös salakäytävällä ja myyrän hidastamisella on oma testinsä (`salakaytav
 - Peli täyttää koko ruudun, ja valikot leijuvat sen päällä: työkalut vasemmalla (pystyruudulla alhaalla), talon luvut ylhäällä. Lukuja napauttamalla aukeaa Talon tila, ja työkaluvalikko sulkeutuu valinnan jälkeen
 - Aloitusruutu: pelin avautuessa voi jatkaa tallessa olevaa taloa tai aloittaa uuden pelin
 - Peli alkaa pinnalta: madot saapuvat, ja opastus neuvoo kahdeksan askelta (sisäänkäynti, käytävä, keittiö, makuuhuone, lehti, kaivo, kylpyhuone ja alakerta tikkaineen)
-- Ääniefektit WebAudiolla (ei äänitiedostoja), mykistys yläpalkin kaiutinnapista
+- Yläpalkin valikosta voi jatkaa peliä, avata ohjekirjan, vaihtaa äänet ja aloittaa uuden pelin. Uusi peli alkaa suoraan opastuksesta
+- Ohjekirjassa on haku ja aiheet. Haku ymmärtää taivutettuja sanoja ja puuttuvia ääkkösiä, ja rakennusten hinnat tulevat pelin omista tiedoista (testi `ohjekirja.test.js`)
+- Ääniefektit WebAudiolla (ei äänitiedostoja), mykistys valikosta tai (isolla ruudulla) yläpalkin kaiutinnapista
 - Selaimen oma nipistys- ja tuplanapautuszoomaus on estetty (testi `zoomaus.test.js`); kartan nipistys zoomaa vain peliä
 
 ### Kaivaminen ja syvyydet
