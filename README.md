@@ -40,6 +40,7 @@ Selaintesti pelaa opastuksen läpi ja tarkistaa, että talo säilyy sivun uudell
 Toinen testi juhlii juhannuksen ja tarkistaa, että juhlat, ilotulitus ja taulut ilahduttavat matoja.
 Kolmas testi tarkistaa, että valikot mahtuvat tabletin ja puhelimen ruudulle eivätkä peitä kartan reunoja.
 Neljäs testi tarkistaa korjattuja virheitä: rikkinäisen tallennuksen talteenoton, uuden pelin varoitukset, aarteet, tauon ja kaivon paikan.
+Aloitusruudun testi tarkistaa, että tallessa olevaa taloa voi jatkaa ja uusi peli alkaa vasta vahvistuksesta.
 Tarvitset Node.js:n (versio 20 tai uudempi). Peli itse ei tarvitse testin paketteja.
 
 Ensimmäisellä kerralla:
@@ -60,6 +61,7 @@ npm test
 
 - 31 x 16 ruudun puutarha ja metsä, josta putoaa lehtiä, vapaa kamera (veto, nipistys, suurennuslasi- ja kohdistusnappi)
 - Peli täyttää koko ruudun, ja valikot leijuvat sen päällä: työkalut vasemmalla (pystyruudulla alhaalla), talon luvut ylhäällä. Lukuja napauttamalla aukeaa Talon tila, ja työkaluvalikko sulkeutuu valinnan jälkeen
+- Aloitusruutu: pelin avautuessa voi jatkaa tallessa olevaa taloa tai aloittaa uuden pelin
 - Peli alkaa pinnalta: madot saapuvat, ja opastus neuvoo kahdeksan askelta (sisäänkäynti, käytävä, keittiö, makuuhuone, lehti, kaivo, kylpyhuone ja alakerta tikkaineen)
 - Ääniefektit WebAudiolla (ei äänitiedostoja), mykistys yläpalkin kaiutinnapista
 

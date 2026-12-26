@@ -135,6 +135,14 @@ canvas{display:block;touch-action:none;position:absolute;left:0;top:0}
 #card h1{margin:0 0 6px;font-family:var(--hand);font-size:31px;line-height:1.15;font-weight:400}
 #card p{margin:0 0 10px}#card ul{padding-left:20px;margin:6px 0 10px}#card li{margin:6px 0}#card small{color:#7b6650;font-size:13.5px}
 #card b{font-weight:800}
+.alku #ui{visibility:hidden}.alku #overlay{background:rgba(26,15,8,.42)}
+.alku #card{max-width:400px;text-align:center}
+.alku #card .in{padding-top:24px}
+.alku #card .logo{display:block;width:104px;height:104px;margin:0 auto 10px;border-radius:24px}
+.alku #card h1{font-size:44px;line-height:1.05;letter-spacing:.02em}
+.alku #card .act{flex-direction:column;align-items:stretch}.alku #card .act button{text-align:center;min-height:48px}
+.house{border-radius:12px;background:#f4e8cf;padding:10px 13px;font-weight:700}.house b{display:block}
+@media (max-height:480px){.alku #card{max-width:560px}.alku #card .logo{position:absolute;left:22px;top:18px;width:88px;height:88px;margin:0;border-radius:20px}.alku #card .in{position:relative;text-align:left;padding:16px 22px 14px 126px;min-height:120px}.alku #card .act{flex-direction:row}.alku #card .act button{flex:1}}
 #card svg.ico{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em}
 #card details{border-top:1px solid var(--line)}
 #card summary{padding:12px 2px;font-weight:800;cursor:pointer}
@@ -2590,8 +2598,8 @@ const setHtml=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}}; // kirjoittaa va
 const meter=(v,cap,col)=>`<i class="meter"><s style="width:${cap>0?clamp(Math.round(v/cap*100),0,100):0}%${col?';background:'+col:''}"></s></i>`;
 // Aloitus-, ohje- ja tehtäväkortit: vieritettävä sisältö ja alareunan napit, jotka pysyvät näkyvissä
 let pausedB=false; // oliko peli tauolla jo ennen korttia
-function openCard(html,actions){const o=document.getElementById('overlay');if(o.style.display==='none')pausedB=paused;paused=true;document.getElementById('card').innerHTML=wellIc(`<div class="in">${html}</div><div class="act">${actions}</div>`);o.style.display='flex';}
-function closeCard(){document.getElementById('overlay').style.display='none';paused=pausedB;}
+function openCard(html,actions,start=false){const o=document.getElementById('overlay');document.body.classList.toggle('alku',start);if(o.style.display==='none')pausedB=paused;paused=true;document.getElementById('card').innerHTML=wellIc(`<div class="in">${html}</div><div class="act">${actions}</div>`);o.style.display='flex';}
+function closeCard(){document.body.classList.remove('alku');document.getElementById('overlay').style.display='none';paused=pausedB;}
 
 // ====== Työkalut ja syöte ======
 let tool='katso',selWorm=0,paused=false,speed=1;
@@ -3200,12 +3208,28 @@ function updateTut(){
       document.getElementById('tutSkip').onclick=()=>{endTut(true);updateTut();};
       const id=TUT[G.tut].tool.find(q=>!TOOL_PINS.includes(q));toolTab=id&&id!==tool?tabOf(id):'';buildTools();}}
 }
-function welcome(){
-  openCard(`<h1>MATOTALO – yhteinen</h1>
+// Aloitusruutu näkyy aina, kun peli avataan: tallessa olevaa taloa voi jatkaa tai aloittaa uuden pelin.
+const LOGO='<img class="logo" src="icon-192.png" alt="">';
+function markSeen(){try{localStorage.setItem(KEY+'-seen','1')}catch(e){}}
+function welcome(note=''){
+  openCard(`${LOGO}<h1>MATOTALO</h1>${note}
   <p>Neljä matoa etsii uutta kotia puutarhasta. Rakenna niille talo maan alle ja pidä ne tyytyväisinä ja turvassa!</p>
-  <p>Peli neuvoo alkuun askel kerrallaan. Lisää ohjeita löytyy ${svgIc('help')}-napista.</p>`,
-  `<button class="big" id="bGo">Aloitetaan!</button>`);
-  document.getElementById('bGo').onclick=()=>{closeCard();try{localStorage.setItem(KEY+'-seen','1')}catch(e){}};
+  <p>Peli neuvoo alkuun askel kerrallaan.</p>`,
+  `<button class="big" id="bGo">Aloita uusi peli</button>`,true);
+  document.getElementById('bGo').onclick=()=>{closeCard();markSeen();};
+}
+function startScreen(onContinue){
+  const n=G.worms.length,h=G.rooms.length,se=SEASONS[seasonI()];
+  openCard(`${LOGO}<h1>MATOTALO</h1>
+  <p class="house"><b>${se.ic} ${se.name}, päivä ${Math.floor(G.time/DAY)+1}</b>${n===1?'1 mato':n+' matoa'}, ${h===1?'1 huone':h+' huonetta'}</p>`,
+  `<button class="big" id="bGo">Jatka peliä</button><button class="small" id="bNew">Uusi peli</button>`,true);
+  document.getElementById('bGo').onclick=()=>{closeCard();markSeen();onContinue();};
+  document.getElementById('bNew').onclick=()=>{
+    // Takaisin-nappi on Uusi peli -napin paikalla, joten kaksoisnapautus ei hävitä taloa
+    openCard(`${LOGO}<h1>Uusi peli?</h1><p>Nykyinen talo ja sen madot katoavat, eikä niitä saa takaisin.</p>`,
+    `<button class="big" id="bYes">Aloita uusi peli</button><button class="small" id="bBack">Takaisin</button>`,true);
+    document.getElementById('bYes').onclick=()=>{markSeen();startNewGame();};
+    document.getElementById('bBack').onclick=()=>startScreen(onContinue);};
 }
 
 // ====== Ohje ======
@@ -3319,12 +3343,13 @@ window.addEventListener('resize',resize);
 if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe(document.getElementById('stage'));
 window.addEventListener('pagehide',save);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
-let lostSave=false;if(!load()){lostSave=keepBroken();newGame();}
+const loaded=load();let lostSave=false;if(!loaded){lostSave=keepBroken();newGame();}
 buildTools();updateHUD();resize();
 let seen=false;try{seen=!!localStorage.getItem(KEY+'-seen')}catch(e){}
-if(G.over)gameOver();else if(!seen&&G.tut>=0)welcome();
-if(lostSave)toast('<span class="t">⚠️ Vanhaa taloa ei saatu auki</span><br>'+(saveOff?'Vanha tallennus on yhä tallella, mutta uutta peliä ei voi nyt tallentaa sen rinnalle.':'Aloitettiin uusi peli. Vanha tallennus on pantu talteen tähän selaimeen.'));
-if(G.moved){G.moved=false;toast('<span class="t">🏡 Talo muutti isompaan puutarhaan!</span><br>Sadevesi kerätään nyt kaivolla – vesi säilyy nyt kaivossa eikä kellarissa. Avaa ⟦K⟧ Kaivo ja syvennä sitä ⛏️ kaivamalla. Portaita 🚪 voi rakentaa heti.');}
+const movedNote=()=>{if(G.moved){G.moved=false;toast('<span class="t">🏡 Talo muutti isompaan puutarhaan!</span><br>Sadevesi kerätään nyt kaivolla – vesi säilyy nyt kaivossa eikä kellarissa. Avaa ⟦K⟧ Kaivo ja syvennä sitä ⛏️ kaivamalla. Portaita 🚪 voi rakentaa heti.');}};
+if(G.over)gameOver();
+else if(loaded&&(seen||G.tut<0))startScreen(movedNote);
+else welcome(lostSave?`<p class="house"><b>⚠️ Vanhaa taloa ei saatu auki</b>${saveOff?'Vanha tallennus on yhä tallella, mutta uutta peliä ei voi nyt tallentaa sen rinnalle.':'Vanha tallennus on pantu talteen tähän selaimeen.'}</p>`:'');
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{dirty=true;measurePads();});
 requestAnimationFrame(frame);
 window.__bfs=bfs;window.__mt={addRoom,spawnWorm,route,get G2(){return G},killWorm,multaCap,get fmat(){return fmat},hasFloor,ladderAt,seasonI,frostDepth,coldAt,SLEN,get cam(){return{camX,camY,S,S0,zoom,viewW,viewH}},get bird(){return bird},lookAt,setZoom,get mole(){return mole},get G(){return G},get lift(){return lift},get leaves(){return leaves},step,tap,startEvent,activateEvent,fest,festSteps,save,stepCA,syncTerrain,get fineDirty(){return fineDirty},get rockets(){return rockets},get floats(){return floats},rocket,feasting,mieli,festMood,kokkoOK,set tool(v){tool=v}};
