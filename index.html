@@ -135,6 +135,14 @@ canvas{display:block;touch-action:none;position:absolute;left:0;top:0}
 #card h1{margin:0 0 6px;font-family:var(--hand);font-size:31px;line-height:1.15;font-weight:400}
 #card p{margin:0 0 10px}#card ul{padding-left:20px;margin:6px 0 10px}#card li{margin:6px 0}#card small{color:#7b6650;font-size:13.5px}
 #card b{font-weight:800}
+.alku #ui{visibility:hidden}.alku #overlay{background:rgba(26,15,8,.42)}
+.alku #card{max-width:400px;text-align:center}
+.alku #card .in{padding-top:24px}
+.alku #card .logo{display:block;width:104px;height:104px;margin:0 auto 10px;border-radius:24px}
+.alku #card h1{font-size:44px;line-height:1.05;letter-spacing:.02em}
+.alku #card .act{flex-direction:column;align-items:stretch}.alku #card .act button{text-align:center;min-height:48px}
+.house{border-radius:12px;background:#f4e8cf;padding:10px 13px;font-weight:700}.house b{display:block}
+@media (max-height:480px){.alku #card{max-width:560px}.alku #card .logo{position:absolute;left:22px;top:18px;width:88px;height:88px;margin:0;border-radius:20px}.alku #card .in{position:relative;text-align:left;padding:16px 22px 14px 126px;min-height:120px}.alku #card .act{flex-direction:row}.alku #card .act button{flex:1}}
 #card svg.ico{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em}
 #card details{border-top:1px solid var(--line)}
 #card summary{padding:12px 2px;font-weight:800;cursor:pointer}
@@ -407,6 +415,7 @@ function killWorm(w,cause){
   if(w.state==='use'){const rm=roomById(w.room);if(rm)rm.use=Math.max(0,rm.use-1);}
   for(const kk of kitchens())if(kk.cook===w.id)kk.cook=0;
   if(w.leaf){w.leaf.claim=0;w.leaf=null;}
+  for(const t of treasures())if(t.claim===w.id)t.claim=0;
   G.lost=(G.lost||0)+1;
   const days=Math.floor(w.age/DAY);
   const msg={rastas:`🐦 Rastas nappasi madon: ${w.name}!`,myyra:`🐾 Myyrä sai kiinni madon: ${w.name}!`,nalka:`😢 ${w.name} kuoli nälkään.`,kylma:`😢 ${w.name} paleltui kuoliaaksi.`,ika:`🕊️ ${w.name} nukkui pois vanhuuttaan ${days} päivän ikäisenä.`}[cause];
@@ -421,9 +430,11 @@ function reapWorms(dt){
   if(!G.worms.length&&!G.over){G.emptyT=(G.emptyT||0)+dt;if(G.emptyT>3.5){G.over=true;save();gameOver();}}
   else G.emptyT=0;
 }
-function startNewGame(){newGame();leaves=[];bird=null;mole=null;rain=[];ghosts=[];rockets=[];clods=[];crumbs=[];puffs=[];dirty=true;camInit=false;viewW=0;resize();toolTab='';tool='katso';selWorm=0;tutShown=-2;hideInfo();hideBanner();buildTools();closeCard();save();}
+function startNewGame(){newGame();leaves=[];bird=null;mole=null;rain=[];ghosts=[];rockets=[];clods=[];crumbs=[];puffs=[];dirty=true;camInit=false;viewW=0;resize();toolTab='';tool='katso';selWorm=0;tutShown=-2;hideInfo();hideBanner();buildTools();closeCard();paused=false;
+  for(const k in toastSeen)delete toastSeen[k];missingMsgT=0; // ajat ovat vanhan pelin kellosta
+  save();}
 function gameOver(){
-  paused=true;hideBanner();sfx('sad');
+  hideBanner();sfx('sad');
   const days=Math.floor(G.time/DAY)+1,yr=Math.floor(G.time/SLEN/4)+1,se=SEASONS[seasonI()];
   openCard(`<h1>🕊️ Matotalo hiljeni</h1>
   <p>Viimeinenkin mato on poissa, ja peli päättyi.</p>
@@ -453,6 +464,7 @@ const safeX=x=>crows().some(c=>Math.abs(x-(c+.5))<=CROW_R); // pelättimen suoja
 // Multatorni on kolme ruutua leveä: sen alle ei tehdä aukkoja eikä viereen muita pihan rakennuksia
 const towerAt=c=>!!G.torni&&Math.abs(G.torni.c-c)<=1,towerFl=()=>G.torni?G.torni.fl:0,towerDone=()=>towerFl()>=TORNI.length;
 const towerOK=c=>!G.torni&&![c-1,c,c+1].some(kokkoAt)&&c>=1&&c<COLS-1&&[c-1,c,c+1].every(q=>!openTop(q)&&!crows().includes(q)&&!fountains().includes(q)&&!G.rooms.some(r=>r.type==='ulos'&&(r.c===q||r.c+1===q)));
+const yardAt=c=>crows().includes(c)||fountains().includes(c); // pelätin tai suihkulähde nurmella
 const fountainOK=c=>c>=0&&c<COLS&&!towerAt(c)&&!kokkoAt(c)&&!openTop(c)&&!crows().some(cc=>Math.abs(cc-c)<2)&&!fountains().some(f=>Math.abs(f-c)<2);
 const coveredSeg=(a,b)=>{const lo=Math.min(a,b),hi=Math.max(a,b);for(let x=lo;x<hi;x+=.25)if(!safeX(x))return false;return safeX(hi);};
 const birdThreat=()=>threat()&&G.ev.type==='rastas';
@@ -2585,8 +2597,9 @@ const svgIc=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[
 const setHtml=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h;}}; // kirjoittaa vain muuttuneen sisällön
 const meter=(v,cap,col)=>`<i class="meter"><s style="width:${cap>0?clamp(Math.round(v/cap*100),0,100):0}%${col?';background:'+col:''}"></s></i>`;
 // Aloitus-, ohje- ja tehtäväkortit: vieritettävä sisältö ja alareunan napit, jotka pysyvät näkyvissä
-function openCard(html,actions){paused=true;document.getElementById('card').innerHTML=wellIc(`<div class="in">${html}</div><div class="act">${actions}</div>`);document.getElementById('overlay').style.display='flex';}
-function closeCard(){document.getElementById('overlay').style.display='none';paused=false;}
+let pausedB=false; // oliko peli tauolla jo ennen korttia
+function openCard(html,actions,start=false){const o=document.getElementById('overlay');document.body.classList.toggle('alku',start);if(o.style.display==='none')pausedB=paused;paused=true;document.getElementById('card').innerHTML=wellIc(`<div class="in">${html}</div><div class="act">${actions}</div>`);o.style.display='flex';}
+function closeCard(){document.body.classList.remove('alku');document.getElementById('overlay').style.display='none';paused=pausedB;}
 
 // ====== Työkalut ja syöte ======
 let tool='katso',selWorm=0,paused=false,speed=1;
@@ -2685,10 +2698,10 @@ function placeOK(r,c,W=2){
 // sisäänkäynti: ylin kerros, eikä tarvitse käytävää viereen – ne ovat itse reitti pinnalle
 function ulosOK(r,c){if(r!==1||!inB(r,c)||!inB(r,c+1))return false;
   for(const cc of [c,c+1]){if(towerAt(cc)||kokkoAt(cc))return false;const t=G.grid[1][cc];if(t.t==='rock'||t.t==='shaft'||t.t==='well'||t.room)return false;if(G.grid[0][cc].t!=='soil')return false;}return true;}
-function wellOK(r,c){if(!inB(r,c)||towerAt(c)||kokkoAt(c)||G.grid[r][c].t!=='soil'||G.grid[r][c].room)return false;
+function wellOK(r,c){if(!inB(r,c)||towerAt(c)||yardAt(c)||kokkoAt(c)||G.grid[r][c].t!=='soil'||G.grid[r][c].room)return false;
   for(let rr=0;rr<r;rr++){const t=G.grid[rr][c];if(t.t!=='well'&&(t.t!=='soil'||t.room))return false;}return true;}
 function wellCost(r,c){let n=0;for(let rr=0;rr<=r;rr++)if(G.grid[rr][c].t==='soil')n+=rr===0?WELL_COST:1;return n;} // aukko 2, syvennys 1 / ruutu kuten kaivaminen
-function liftOK(c){if(c<1||c>=COLS-1||towerAt(c)||kokkoAt(c))return false;for(let r=0;r<ROWS;r++){const t=G.grid[r][c];if(t.room||t.t==='well')return false;}return true;}
+function liftOK(c){if(c<1||c>=COLS-1||towerAt(c)||yardAt(c)||kokkoAt(c))return false;for(let r=0;r<ROWS;r++){const t=G.grid[r][c];if(t.room||t.t==='well')return false;}return true;}
 function buildLift(c){for(let r=0;r<ROWS;r++){const t=G.grid[r][c];t.t='shaft';t.mole=false;}G.shaft=c;SHAFT=c;lift={y:0,dir:0,doorT:0};dirty=true;fineDirty=true;}
 function homeX(){if(SHAFT>=0)return SHAFT;const rm=G&&G.rooms.find(r=>r.type==='ulos');return rm?rm.c+.5:CX;}
 function roomCost(type,r,c){let n=ROOMS[type].cost;for(let cc=c;cc<c+TW(type);cc++)if(G.grid[r][cc].t==='soil')n+=1;return n;}
@@ -2832,7 +2845,7 @@ function tap(px,py){
     for(const w of G.worms)if(w.room===id){w.room=0;w.state='idle';w.timer=0;}
     const back=Math.floor(ROOMS[rm.type].cost/2);addMulta(back);sfx('thud');if(rm.type==='ulos')fineDirty=true;floats.push({x:RCX(rm),y:SKY+rm.r,txt:'+'+back+' 🟫',t:1.4,col:'#5a3a24'});dirty=true;return;}
   if(tool==='kaivo'){
-    if(!wellOK(r,c)){toast(G.grid[r][c].t==='well'?'⟦K⟧ Kaivo on jo tässä – syvennä sitä ⛏️ Kaiva-työkalulla kaivon alta.':towerAt(c)?'⟦K⟧ Kaivoa ei voi kaivaa Multatornin alle.':'⟦K⟧ Kaivo kaivetaan pinnalta suoraan alas koskemattomaan multaan – tiellä ei saa olla kiveä, käytävää eikä huonetta.');return;}
+    if(!wellOK(r,c)){toast(G.grid[r][c].t==='well'?'⟦K⟧ Kaivo on jo tässä – syvennä sitä ⛏️ Kaiva-työkalulla kaivon alta.':towerAt(c)?'⟦K⟧ Kaivoa ei voi kaivaa Multatornin alle.':yardAt(c)?'⟦K⟧ Kaivoa ei voi kaivaa pelättimen tai suihkulähteen alle.':'⟦K⟧ Kaivo kaivetaan pinnalta suoraan alas koskemattomaan multaan – tiellä ei saa olla kiveä, käytävää eikä huonetta.');return;}
     const cost=wellCost(r,c);if(G.multa<cost){toast(`Multa ei riitä (${cost} 🟫). Napauta ylempää, niin kaivosta tulee matalampi ja halvempi.`);return;}
     G.multa-=cost;for(let rr=0;rr<=r;rr++)G.grid[rr][c].t='well';dirty=true;sfx('dig');shakeT=.3;
     for(let i=0;i<14;i++)parts.push({x:c+.5,y:SKY+rnd()*(r+1),vx:(rnd()-.5)*3,vy:-rnd()*2.5,t:.7,col:'#8b5d3b'});
@@ -2843,7 +2856,7 @@ function tap(px,py){
   if(tool==='hissi'){
     if(!unlocked('hissi')){toast(`🔒 Hissi avautuu, kun talossa on asunut ${UNLOCK.hissi} matoa.`);return;}
     if(SHAFT>=0){toast('🛗 Hissi on jo rakennettu.');return;}
-    if(!liftOK(c)){toast(towerAt(c)?'🛗 Hissiä ei voi rakentaa Multatornin alle.':'🛗 Hissikuilu tarvitsee vapaan pystylinjan pinnalta pohjaan – tässä sarakkeessa on tiellä huone tai kaivo.');return;}
+    if(!liftOK(c)){toast(towerAt(c)?'🛗 Hissiä ei voi rakentaa Multatornin alle.':yardAt(c)?'🛗 Hissiä ei voi rakentaa pelättimen tai suihkulähteen alle.':'🛗 Hissikuilu tarvitsee vapaan pystylinjan pinnalta pohjaan – tässä sarakkeessa on tiellä huone tai kaivo.');return;}
     if(G.multa<LIFT_COST){toast(`Multa ei riitä (${LIFT_COST} 🟫).`);return;}
     G.multa-=LIFT_COST;buildLift(c);sfx('fanfare',1);shakeT=.5;
     for(let i=0;i<30;i++)parts.push({x:c+.5,y:SKY+rnd()*ROWS,vx:(rnd()-.5)*3,vy:-rnd()*2.5,t:.9,col:['#ffd84d','#8b5d3b','#fff'][i%3]});
@@ -3146,8 +3159,13 @@ function migrateV5(){try{const s=localStorage.getItem('matotalo-v5');if(!s)retur
   for(const w of g.worms){w.x+=DX;for(const q of w.trail||[])q.x+=DX;for(const k of ['useX','waitX','exitX','backX'])if(w[k])w[k]+=DX;}
   for(const q of g.mess||[])q.x+=DX;for(const q of g.piles||[])q.x+=DX;
   return JSON.stringify(g);}catch(e){return null;}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({...G,wellW:wellCols().map(c=>{const d=wellDepth(c);let n=0;for(let y=SKY*FD;y<(SKY+d)*FD;y++)for(let x=c*FD;x<(c+1)*FD;x++)if(fmat[y*FW+x]===F_WATER)n++;return[c,n];}),worms:G.worms.map(w=>({...w,trail:[w.trail[0]],path:[],leaf:null,afterLift:null}))}));}catch(e){}}
-function load(){try{const s=localStorage.getItem(KEY)||migrateV5();if(!s)return false;const g=JSON.parse(s);if(!g.grid||g.grid.length!==ROWS||g.grid[0].length!==COLS)return false;G=g;
+function save(){if(saveOff)return;try{localStorage.setItem(KEY,JSON.stringify({...G,wellW:wellCols().map(c=>{const d=wellDepth(c);let n=0;for(let y=SKY*FD;y<(SKY+d)*FD;y++)for(let x=c*FD;x<(c+1)*FD;x++)if(fmat[y*FW+x]===F_WATER)n++;return[c,n];}),worms:G.worms.map(w=>({...w,trail:[w.trail[0]],path:[],leaf:null,afterLift:null}))}));}catch(e){}}
+// Tallennus, jota ei saatu auki, pannaan talteen ennen kuin uusi peli korvaa sen. Ensimmäinen ja viimeisin säilyvät.
+let saveOff=false; // jos talteenotto ei onnistu, uusi peli ei tallennu vanhan päälle
+function keepBroken(){let s=null;try{s=localStorage.getItem(KEY);if(!s)return false;const k=KEY+'-talteen',old=localStorage.getItem(k);if(old!==s)localStorage.setItem(old?k+'2':k,s);}catch(e){saveOff=!!s;}return !!s;}
+function load(){try{const s=localStorage.getItem(KEY)||migrateV5();if(!s)return false;
+  const g=JSON.parse(s,(k,v)=>typeof v==='string'?v.replace(/[<>&]/g,''):v); // tallennuksen tekstit päätyvät sivun HTML:ään, joten merkintöjä ei päästetä läpi
+  if(!g.grid||g.grid.length!==ROWS||g.grid[0].length!==COLS)return false;G=g;
   SHAFT=G.shaft>=0?G.shaft:-9;if(G.tut===undefined)G.tut=-1;
   if(!G.ladV){G.ladV=1;const L=[];for(let r=0;r<ROWS-1;r++)for(let c=0;c<COLS;c++)if(autoLadder(r,c))L.push([r,c]);for(const [r,c] of L)G.grid[r][c].lad=true;} // vanhan talon tikkaat säilyvät paikoillaan
   // kaivojen vesi takaisin
@@ -3161,6 +3179,7 @@ function load(){try{const s=localStorage.getItem(KEY)||migrateV5();if(!s)return 
     w.path=[];w.intent=null;w.leaf=null;resetTrail(w);}
   G.mess=G.mess||[];G.stats=G.stats||{};genCaves();if(!G.q)G.q={done:[],gen:[],n:0};
   for(const r of G.rooms){r.use=0;if(isKit(r.type))r.cook=0;for(let cc=r.c;cc<r.c+RW(r);cc++)G.grid[r.r][cc].mole=false;}
+  for(const t of treasures())if(!G.worms.some(w=>w.id===t.claim))t.claim=0; // kuolleen madon varaama aarre vapautuu
   for(const w of G.worms)if(!w.shift)w.shift='day';assignShifts();if(G.ev&&G.ev.phase==='active'){G.ev=null;G.nextEvent=20;}return true;}catch(e){return false;}}
 
 // ====== Opastus: peli opettaa alun askel kerrallaan ======
@@ -3189,12 +3208,28 @@ function updateTut(){
       document.getElementById('tutSkip').onclick=()=>{endTut(true);updateTut();};
       const id=TUT[G.tut].tool.find(q=>!TOOL_PINS.includes(q));toolTab=id&&id!==tool?tabOf(id):'';buildTools();}}
 }
-function welcome(){
-  openCard(`<h1>MATOTALO – yhteinen</h1>
+// Aloitusruutu näkyy aina, kun peli avataan: tallessa olevaa taloa voi jatkaa tai aloittaa uuden pelin.
+const LOGO='<img class="logo" src="icon-192.png" alt="">';
+function markSeen(){try{localStorage.setItem(KEY+'-seen','1')}catch(e){}}
+function welcome(note=''){
+  openCard(`${LOGO}<h1>MATOTALO</h1>${note}
   <p>Neljä matoa etsii uutta kotia puutarhasta. Rakenna niille talo maan alle ja pidä ne tyytyväisinä ja turvassa!</p>
-  <p>Peli neuvoo alkuun askel kerrallaan. Lisää ohjeita löytyy ${svgIc('help')}-napista.</p>`,
-  `<button class="big" id="bGo">Aloitetaan!</button>`);
-  document.getElementById('bGo').onclick=()=>{closeCard();try{localStorage.setItem(KEY+'-seen','1')}catch(e){}};
+  <p>Peli neuvoo alkuun askel kerrallaan.</p>`,
+  `<button class="big" id="bGo">Aloita uusi peli</button>`,true);
+  document.getElementById('bGo').onclick=()=>{closeCard();markSeen();};
+}
+function startScreen(onContinue){
+  const n=G.worms.length,h=G.rooms.length,se=SEASONS[seasonI()];
+  openCard(`${LOGO}<h1>MATOTALO</h1>
+  <p class="house"><b>${se.ic} ${se.name}, päivä ${Math.floor(G.time/DAY)+1}</b>${n===1?'1 mato':n+' matoa'}, ${h===1?'1 huone':h+' huonetta'}</p>`,
+  `<button class="big" id="bGo">Jatka peliä</button><button class="small" id="bNew">Uusi peli</button>`,true);
+  document.getElementById('bGo').onclick=()=>{closeCard();markSeen();onContinue();};
+  document.getElementById('bNew').onclick=()=>{
+    // Takaisin-nappi on Uusi peli -napin paikalla, joten kaksoisnapautus ei hävitä taloa
+    openCard(`${LOGO}<h1>Uusi peli?</h1><p>Nykyinen talo ja sen madot katoavat, eikä niitä saa takaisin.</p>`,
+    `<button class="big" id="bYes">Aloita uusi peli</button><button class="small" id="bBack">Takaisin</button>`,true);
+    document.getElementById('bYes').onclick=()=>{markSeen();startNewGame();};
+    document.getElementById('bBack').onclick=()=>startScreen(onContinue);};
 }
 
 // ====== Ohje ======
@@ -3308,11 +3343,13 @@ window.addEventListener('resize',resize);
 if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe(document.getElementById('stage'));
 window.addEventListener('pagehide',save);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
-if(!load())newGame();
+const loaded=load();let lostSave=false;if(!loaded){lostSave=keepBroken();newGame();}
 buildTools();updateHUD();resize();
 let seen=false;try{seen=!!localStorage.getItem(KEY+'-seen')}catch(e){}
-if(G.over)gameOver();else if(!seen&&G.tut>=0)welcome();
-if(G.moved){G.moved=false;toast('<span class="t">🏡 Talo muutti isompaan puutarhaan!</span><br>Sadevesi kerätään nyt kaivolla – vesi säilyy nyt kaivossa eikä kellarissa. Avaa ⟦K⟧ Kaivo ja syvennä sitä ⛏️ kaivamalla. Portaita 🚪 voi rakentaa heti.');}
+const movedNote=()=>{if(G.moved){G.moved=false;toast('<span class="t">🏡 Talo muutti isompaan puutarhaan!</span><br>Sadevesi kerätään nyt kaivolla – vesi säilyy nyt kaivossa eikä kellarissa. Avaa ⟦K⟧ Kaivo ja syvennä sitä ⛏️ kaivamalla. Portaita 🚪 voi rakentaa heti.');}};
+if(G.over)gameOver();
+else if(loaded&&(seen||G.tut<0))startScreen(movedNote);
+else welcome(lostSave?`<p class="house"><b>⚠️ Vanhaa taloa ei saatu auki</b>${saveOff?'Vanha tallennus on yhä tallella, mutta uutta peliä ei voi nyt tallentaa sen rinnalle.':'Vanha tallennus on pantu talteen tähän selaimeen.'}</p>`:'');
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{dirty=true;measurePads();});
 requestAnimationFrame(frame);
 window.__bfs=bfs;window.__mt={addRoom,spawnWorm,route,get G2(){return G},killWorm,multaCap,get fmat(){return fmat},hasFloor,ladderAt,seasonI,frostDepth,coldAt,SLEN,get cam(){return{camX,camY,S,S0,zoom,viewW,viewH}},get bird(){return bird},lookAt,setZoom,get mole(){return mole},get G(){return G},get lift(){return lift},get leaves(){return leaves},step,tap,startEvent,activateEvent,fest,festSteps,save,stepCA,syncTerrain,get fineDirty(){return fineDirty},get rockets(){return rockets},get floats(){return floats},rocket,feasting,mieli,festMood,kokkoOK,set tool(v){tool=v}};
