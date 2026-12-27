@@ -26,7 +26,7 @@ const naannyta = sivu => sivu.evaluate(() => {
 test('tallennus, jota ei saada auki, jää talteen', { timeout: 60_000 }, async t => {
   const rikki = '{"grid":[[1]],"vanha":"talo"}';
   const { sivu, virheet } = await avaaPeli(t, undefined, rikki);
-  assert.match(await sivu.locator('#info').innerText(), /Vanhaa taloa ei saatu auki/);
+  assert.match(await sivu.locator('#card').innerText(), /Vanhaa taloa ei saatu auki/);
   const talteen = () => sivu.evaluate(k => [k, k + '-talteen', k + '-talteen2'].map(a => localStorage.getItem(a)), AVAIN);
   await sivu.evaluate(() => window.__mt.save());
   let [nyt, eka, toka] = await talteen();
@@ -60,6 +60,7 @@ test('tallennuksen teksti ei pääse sivulle HTML:nä', { timeout: 60_000 }, asy
     const m = window.__mt; m.G.worms[0].name = '<img src=x onerror="window.osui=1">Matti'; m.save(); return localStorage.getItem(k);
   }, AVAIN);
   const { sivu: toinen } = await avaaPeli(t, undefined, s);
+  await toinen.locator('#bGo').click();
   await toinen.evaluate(() => {
     const m = window.__mt, w = m.G.worms.find(w => w.name.includes('Matti'));
     m.tool = 'katso'; m.tap(w.x * m.cam.S, (w.y - .2) * m.cam.S);
