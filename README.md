@@ -56,6 +56,7 @@ npm test
 ```
 
 Myös salakäytävällä ja myyrän hidastamisella on oma testinsä (`salakaytava.test.js`).
+Testi `reunat.test.js` tarkistaa, ettei kaivo näy peilikuvana kartan ulkopuolella.
 
 ## Sisältö tällä hetkellä
 
