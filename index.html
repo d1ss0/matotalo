@@ -1539,7 +1539,7 @@ function tramplDirt(w){const fx=Math.floor(w.x*FD)+Math.floor((rnd()-.5)*3);if(f
 // ====== Piirto ======
 const cv=document.getElementById('cv');let ctx=cv.getContext('2d');
 let S=40,S0=40,zoom=1,DPR=1,layer=null,dirty=true,T=0,camX=0,camY=0,viewW=0,viewH=0,camInit=false;
-let LS=40,texC=null,backC=null,maskSmall=null,maskMid=null,maskBig=null,edgeC=null,rimC=null,shC=null,groundC=null,maskDirty=true,texSig='',texLS=0;
+let LS=40,texC=null,backC=null,maskSmall=null,maskMid=null,maskBig=null,edgeC=null,rimC=null,shC=null,groundC=null,edgeTex=null,maskDirty=true,texSig='',texLS=0;
 const minS=()=>Math.max(viewW/COLS,viewH/H);
 let maskBox=null,backSig=''; // maskBox: hienojakoisen ruudukon alue [x0,y0,x1,y1], jonka maa on muuttunut edellisen piirron jälkeen
 const texScale=()=>Math.round(Math.min(S0*DPR,72));
@@ -1554,16 +1554,24 @@ function resize(){
   cv.style.width=w+'px';cv.style.height=h+'px';cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);dirty=true;
 }
 // Reunoilla olevien valikoiden viemä tila: kamera saa mennä sen verran kartan yli, ettei mikään ruutu jää valikon alle.
-let padL=0,padR=0,padT=0,padB=0;
+let padL=0,padR=0,padT=0,padB=0,EX=1,EB=1; // EX, EB: montako ruutua kartan yli voi enimmillään nähdä sivuilla ja alhaalla
 function measurePads(){const q=id=>document.getElementById(id).getBoundingClientRect(),m=q('map'),rl=document.querySelector('.rail').getBoundingClientRect();
-  padT=q('hud').bottom+4;padR=viewW-m.left+4;if(rl.height>rl.width){padL=rl.right+4;padB=8;}else{padL=8;padB=viewH-rl.top+4;}}
+  padT=q('hud').bottom+4;padR=viewW-m.left+4;if(rl.height>rl.width){padL=rl.right+4;padB=8;}else{padL=8;padB=viewH-rl.top+4;}
+  EX=Math.ceil(Math.max(padL,padR)/minS()+.5);EB=Math.ceil(padB/minS()+.5);}
 function clampCam(){camX=clamp(camX,-padL,Math.max(0,COLS*S-viewW)+padR);camY=clamp(camY,-padT,Math.max(0,H*S-viewH)+padB);}
-// Kartan yli jäävä kaistale peilataan kartan reunasta. Taivas jatkuu ylös itsestään.
-function drawEdges(){const w=Math.round(COLS*S-camX),h=Math.round(H*S-camY),l=Math.round(-camX);
-  const flip=(sx,sy,sw,sh,dx,dy,fx,fy)=>{ctx.save();ctx.translate(dx+(fx<0?sw:0),dy+(fy<0?sh:0));ctx.scale(fx,fy);ctx.drawImage(cv,sx*DPR,sy*DPR,sw*DPR,sh*DPR,0,0,sw,sh);ctx.restore();};
-  if(l>0)flip(l,0,l,viewH,0,0,-1,1);
-  if(w<viewW)flip(2*w-viewW,0,viewW-w,viewH,w,0,-1,1);
-  if(h<viewH)flip(0,2*h-viewH,viewW,viewH-h,0,h,1,-1);}
+// Kartan yli jäävä kaistale on koskematonta maata: siinä ei näy kaivoja, huoneita eikä muuta, mitä kartalla ei oikeasti ole.
+function drawEdges(){
+  if(!edgeTex||edgeTex.sig!==[LS,EX,EB].join())makeEdges();
+  const lip=.11,l=camX<0,r=camX+viewW>COLS*S,b=camY+viewH>H*S; // lip: alareunan varjoviiva jää maan alle
+  if(l)ctx.drawImage(edgeTex.left,-EX,SKY,EX,ROWS);
+  if(r)ctx.drawImage(edgeTex.right,COLS,SKY,EX,ROWS);
+  if(b)ctx.drawImage(edgeTex.bottom,-EX,H-lip,COLS+2*EX,EB+lip);
+  // kartan reunaan ulottuvan käytävän, huoneen tai kaivon seinä
+  const open=(r,c)=>!['soil','rock'].includes(G.grid[r][c].t)||G.grid[r][c].room;
+  ctx.fillStyle='#2e170a';
+  for(let q=0;q<ROWS;q++){if(l&&open(q,0))ctx.fillRect(-.055,SKY+q,.055,1);if(r&&open(q,COLS-1))ctx.fillRect(COLS,SKY+q,.055,1);}
+  if(b)for(let c=0;c<COLS;c++)if(open(ROWS-1,c))ctx.fillRect(c,H-lip,1,.055);
+}
 function setZoom(z,sx,sy){const wx=(camX+sx)/S,wy=(camY+sy)/S,lo=minS()/S0;zoom=clamp(z,lo,Math.max(1.8,lo));S=S0*zoom;camX=wx*S-sx;camY=wy*S-sy;clampCam();}
 function lookAt(wx,wy){camX=wx*S-viewW/2;camY=wy*S-viewH/2;clampCam();}
 function wob(x1,y1,x2,y2,seed,amt=.025){// käsinpiirretty viiva
@@ -1576,30 +1584,38 @@ function ink(lw=.035,col=INK){ctx.lineWidth=lw;ctx.strokeStyle=col;ctx.lineCap='
 
 function mkC(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c;}
 function rockSig(){let s='';for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(G.grid[r][c].t==='rock')s+=r+','+c+';';return s;}
+// Maan pohjakuvio väliltä x0–x1, D ruutua syvälle. Kivet piirretään erikseen.
+function paintSoil(t,R,x0,x1,D,shells){const W=x1-x0,k0=W/9;
+  const g=t.createLinearGradient(0,SKY,0,H);g.addColorStop(0,'#c27c3e');g.addColorStop(.5,'#a8642f');g.addColorStop(1,'#8c5230');t.fillStyle=g;t.fillRect(x0,SKY-.3,W,D+.3);
+  for(let i=1;i<7;i++){const yy=SKY+ROWS*i/7;t.strokeStyle='rgba(120,62,24,.28)';t.lineWidth=.1;t.beginPath();for(let x=x0;x<=x1+.01;x+=.15)t.lineTo(x,yy+Math.sin(x*1.3+i)*.12+Math.sin(x*.45+i*2)*.18);t.stroke();}
+  for(let i=0;i<520*k0*D/ROWS;i++){const x=x0+R()*W,y=SKY+R()*D,r=.1+R()*.28;t.fillStyle=R()<.6?'rgba(125,64,26,.30)':'rgba(230,165,100,.20)';t.beginPath();t.ellipse(x,y,r,r*(.45+R()*.35),R()*3,0,7);t.fill();}
+  for(let i=0;i<700*k0*D/ROWS;i++){const x=x0+R()*W,y=SKY+.1+R()*D,r=.025+R()*.045;t.fillStyle=['#8f5730','#d4995e','#74441f','#b98a62'][i%4];t.beginPath();t.ellipse(x,y,r,r*.75,R()*3,0,7);t.fill();t.strokeStyle='rgba(60,28,10,.55)';t.lineWidth=.014;t.stroke();}
+  t.lineCap='round';t.lineJoin='round';
+  for(let i=0;i<11*k0;i++){let x=x0+R()*W,y=SKY,a=Math.PI/2+(R()-.5)*.6;const pts=[[x,y]],len=.6+R()*1.8;
+    for(let q=0;q<len;q+=.08){x+=Math.cos(a)*.08;y+=Math.sin(a)*.08;a+=(R()-.5)*.35;pts.push([x,y]);}
+    const w=.045+R()*.03;for(const [col,lw] of [['#5c3517',w+.04],['#f0d29a',w]]){t.strokeStyle=col;for(let k=1;k<pts.length;k++){t.lineWidth=lw*(1-k/pts.length*.7);t.beginPath();t.moveTo(pts[k-1][0],pts[k-1][1]);t.lineTo(pts[k][0],pts[k][1]);t.stroke();}}}
+  if(shells)for(let i=0;i<5;i++){const x=1+R()*(COLS-2),y=SKY+ROWS-1.5-R()*2;t.strokeStyle='#efe0c0';t.lineWidth=.035;t.beginPath();for(let a=0;a<Math.PI*5;a+=.2){const r=.02+a*.018;t.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}t.stroke();}
+  {const wave=(y0,k)=>{t.beginPath();t.moveTo(x0,SKY+D);t.lineTo(x0,y0);for(let x=x0;x<=x1+.01;x+=.25)t.lineTo(x,y0+Math.sin(x*.9+k)*.12+Math.sin(x*.31+k*2)*.16);t.lineTo(x1,SKY+D);t.closePath();};
+   wave(SKY+CLAY_R,1);t.fillStyle='rgba(178,72,38,.30)';t.fill();
+   for(let i=0;i<160*k0;i++){const x=x0+R()*W,y=SKY+CLAY_R+.3+R()*(DEEP_R-CLAY_R-.3),r=.08+R()*.2;t.fillStyle='rgba(205,110,70,.22)';t.beginPath();t.ellipse(x,y,r*1.6,r*.35,(R()-.5)*.3,0,7);t.fill();}
+   wave(SKY+DEEP_R,4);t.fillStyle='rgba(48,34,58,.42)';t.fill();
+   for(let i=0;i<140*k0*(D-DEEP_R)/(ROWS-DEEP_R);i++){const x=x0+R()*W,y=SKY+DEEP_R+.3+R()*(D-DEEP_R-.3),r=.03+R()*.06;t.fillStyle=R()<.5?'rgba(200,190,210,.35)':'rgba(20,12,26,.35)';t.beginPath();t.ellipse(x,y,r,r*.8,R()*3,0,7);t.fill();}
+   for(const [y0,k] of [[SKY+CLAY_R,1],[SKY+DEEP_R,4]]){t.strokeStyle='rgba(60,28,12,.35)';t.lineWidth=.06;t.beginPath();for(let x=x0;x<=x1+.01;x+=.25)t.lineTo(x,y0+Math.sin(x*.9+k)*.12+Math.sin(x*.31+k*2)*.16);t.stroke();}}
+}
 function makeTex(){
   LS=texScale();texLS=LS;const Wp=COLS*LS,Hp=H*LS;const R=mulberry(4242);
   texC=mkC(Wp,Hp);let t=texC.getContext('2d');t.setTransform(LS,0,0,LS,0,0);
-  const g=t.createLinearGradient(0,SKY,0,H);g.addColorStop(0,'#c27c3e');g.addColorStop(.5,'#a8642f');g.addColorStop(1,'#8c5230');t.fillStyle=g;t.fillRect(0,SKY-.3,COLS,ROWS+.3);
-  for(let i=1;i<7;i++){const yy=SKY+ROWS*i/7;t.strokeStyle='rgba(120,62,24,.28)';t.lineWidth=.1;t.beginPath();for(let x=0;x<=COLS;x+=.15)t.lineTo(x,yy+Math.sin(x*1.3+i)*.12+Math.sin(x*.45+i*2)*.18);t.stroke();}
-  for(let i=0;i<520*WK;i++){const x=R()*COLS,y=SKY+R()*ROWS,r=.1+R()*.28;t.fillStyle=R()<.6?'rgba(125,64,26,.30)':'rgba(230,165,100,.20)';t.beginPath();t.ellipse(x,y,r,r*(.45+R()*.35),R()*3,0,7);t.fill();}
-  for(let i=0;i<700*WK;i++){const x=R()*COLS,y=SKY+.1+R()*ROWS,r=.025+R()*.045;t.fillStyle=['#8f5730','#d4995e','#74441f','#b98a62'][i%4];t.beginPath();t.ellipse(x,y,r,r*.75,R()*3,0,7);t.fill();t.strokeStyle='rgba(60,28,10,.55)';t.lineWidth=.014;t.stroke();}
-  t.lineCap='round';t.lineJoin='round';
-  for(let i=0;i<11*WK;i++){let x=R()*COLS,y=SKY,a=Math.PI/2+(R()-.5)*.6;const pts=[[x,y]],len=.6+R()*1.8;
-    for(let q=0;q<len;q+=.08){x+=Math.cos(a)*.08;y+=Math.sin(a)*.08;a+=(R()-.5)*.35;pts.push([x,y]);}
-    const w=.045+R()*.03;for(const [col,lw] of [['#5c3517',w+.04],['#f0d29a',w]]){t.strokeStyle=col;for(let k=1;k<pts.length;k++){t.lineWidth=lw*(1-k/pts.length*.7);t.beginPath();t.moveTo(pts[k-1][0],pts[k-1][1]);t.lineTo(pts[k][0],pts[k][1]);t.stroke();}}}
-  for(let i=0;i<5;i++){const x=1+R()*(COLS-2),y=SKY+ROWS-1.5-R()*2;t.strokeStyle='#efe0c0';t.lineWidth=.035;t.beginPath();for(let a=0;a<Math.PI*5;a+=.2){const r=.02+a*.018;t.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}t.stroke();}
-  {const wave=(y0,k)=>{t.beginPath();t.moveTo(0,H);t.lineTo(0,y0);for(let x=0;x<=COLS;x+=.25)t.lineTo(x,y0+Math.sin(x*.9+k)*.12+Math.sin(x*.31+k*2)*.16);t.lineTo(COLS,H);t.closePath();};
-   wave(SKY+CLAY_R,1);t.fillStyle='rgba(178,72,38,.30)';t.fill();
-   for(let i=0;i<160*WK;i++){const x=R()*COLS,y=SKY+CLAY_R+.3+R()*(DEEP_R-CLAY_R-.3),r=.08+R()*.2;t.fillStyle='rgba(205,110,70,.22)';t.beginPath();t.ellipse(x,y,r*1.6,r*.35,(R()-.5)*.3,0,7);t.fill();}
-   wave(SKY+DEEP_R,4);t.fillStyle='rgba(48,34,58,.42)';t.fill();
-   for(let i=0;i<140*WK;i++){const x=R()*COLS,y=SKY+DEEP_R+.3+R()*(ROWS-DEEP_R-.3),r=.03+R()*.06;t.fillStyle=R()<.5?'rgba(200,190,210,.35)':'rgba(20,12,26,.35)';t.beginPath();t.ellipse(x,y,r,r*.8,R()*3,0,7);t.fill();}
-   for(const [y0,k] of [[SKY+CLAY_R,1],[SKY+DEEP_R,4]]){t.strokeStyle='rgba(60,28,12,.35)';t.lineWidth=.06;t.beginPath();for(let x=0;x<=COLS;x+=.25)t.lineTo(x,y0+Math.sin(x*.9+k)*.12+Math.sin(x*.31+k*2)*.16);t.stroke();}}
+  paintSoil(t,R,0,COLS,ROWS,true);
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(G.grid[r][c].t==='rock'){const sr=mulberry(r*31+c),cx=c+.5,cy=SKY+r+.5;
     t.beginPath();for(let a=0;a<12;a++){const an=a/12*Math.PI*2,rad=.43+(sr()-.5)*.06;t.lineTo(cx+Math.cos(an)*rad,cy+Math.sin(an)*rad*.86);}t.closePath();
     const gg=t.createLinearGradient(0,cy-.4,0,cy+.4);gg.addColorStop(0,'#cfccc3');gg.addColorStop(1,'#8d8a82');t.fillStyle=gg;t.fill();t.strokeStyle='#3a2a1e';t.lineWidth=.05;t.stroke();
     t.strokeStyle='rgba(255,255,255,.75)';t.lineWidth=.04;t.beginPath();t.ellipse(cx-.08,cy-.1,.24,.2,0,Math.PI*1.1,Math.PI*1.6);t.stroke();
     t.strokeStyle='rgba(60,50,40,.5)';t.lineWidth=.02;t.beginPath();t.moveTo(cx+.02,cy+.02);t.lineTo(cx+.15,cy+.2);t.lineTo(cx+.24,cy+.15);t.stroke();}
   maskSmall=mkC(FW,FH);maskMid=mkC(FW*4,FH*4);maskBig=mkC(Wp,Hp);edgeC=mkC(Wp,Hp);rimC=mkC(Wp,Hp);shC=mkC(Wp,Hp);groundC=mkC(Wp,Hp);backC=mkC(Wp,Hp);maskBox=[0,0,FW-1,FH-1];backSig=null;
+}
+function makeEdges(){ // kartan ulkopuolinen maa: samaa kuviota, mutta ilman kiviä ja aarteiden vihjeitä
+  const strip=(seed,x0,x1,y0,y1)=>{const c=mkC((x1-x0)*LS,(y1-y0)*LS),t=c.getContext('2d');t.setTransform(LS,0,0,LS,-x0*LS,-y0*LS);paintSoil(t,mulberry(seed),x0,x1,y1-SKY,false);return c;};
+  edgeTex={sig:[LS,EX,EB].join(),left:strip(51,-EX,0,SKY,H),right:strip(52,COLS,COLS+EX,SKY,H),bottom:strip(53,-EX,COLS+EX,H-.11,H+EB)};
 }
 function buildBack(){
   let sig='';for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(G.grid[r][c].mole&&G.grid[r][c].t==='tun')sig+=r+','+c+';';
@@ -1665,7 +1681,7 @@ function drawSky(){
     ctx.globalAlpha=1-n*.6;ctx.fillStyle=r>.4?'#5d6a78':'#6b8fb0';for(const [bx,by,br] of blobs){ctx.beginPath();ctx.arc(cx+bx*sc,cy+by*sc,br*sc+.05,0,7);ctx.fill();}
     ctx.fillStyle=cw;for(const [bx,by,br] of blobs){ctx.beginPath();ctx.arc(cx+bx*sc,cy+by*sc,br*sc,0,7);ctx.fill();}
     ctx.fillStyle=r>.4?'rgba(140,150,165,.5)':'rgba(190,220,245,.7)';ctx.beginPath();ctx.ellipse(cx,cy+sc*.75,sc*2.1,sc*.35,0,0,7);ctx.fill();ctx.globalAlpha=1;}
-  for(const [hy,fill,amp,fq] of [[SKY-1.1,rgbS(mix3(P.far,[214,207,122],dr)),.35,.7],[SKY-.55,rgbS(mix3(P.near,[194,180,90],dr)),.25,1.1]]){ctx.beginPath();ctx.moveTo(-1,SKY+.2);for(let x=-1;x<=COLS+1;x+=.1)ctx.lineTo(x,hy-Math.sin(x*fq+hy*3)*amp*.5-Math.sin(x*fq*2.3)*amp*.25);ctx.lineTo(COLS+1,SKY+.2);ctx.closePath();
+  for(const [hy,fill,amp,fq] of [[SKY-1.1,rgbS(mix3(P.far,[214,207,122],dr)),.35,.7],[SKY-.55,rgbS(mix3(P.near,[194,180,90],dr)),.25,1.1]]){ctx.beginPath();ctx.moveTo(-EX-1,SKY+.2);for(let x=-EX-1;x<=COLS+EX+1;x+=.1)ctx.lineTo(x,hy-Math.sin(x*fq+hy*3)*amp*.5-Math.sin(x*fq*2.3)*amp*.25);ctx.lineTo(COLS+EX+1,SKY+.2);ctx.closePath();
     ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=rgbS(mix3(P.out,[20,30,20],.2));ctx.lineWidth=.045;ctx.stroke();if(glow>0){ctx.fillStyle=`rgba(255,150,80,${.22*glow*(1-n)})`;ctx.fill();}if(n>0){ctx.fillStyle=`rgba(12,16,52,${.55*n})`;ctx.fill();}}
   drawTrees(n,dr);
 }
@@ -1693,8 +1709,8 @@ function drawTrees(n,dr){
 function drawSurface(){
   const ev=G.ev&&G.ev.phase==='active'?G.ev.type:'',dry=ev==='kuivuus';
   const dk=dry?1:0,gcol=rgbS(mix3(P.grass,[201,184,78],dk)),bcol=rgbS(mix3(P.b1,[216,200,96],dk)),bcol2=rgbS(mix3(P.b2,[184,168,64],dk)),ocol=rgbS(mix3(P.out,[106,90,20],dk));
-  let c=0;while(c<COLS){if(openTop(c)){c++;continue;}let c2=c;while(c2<COLS&&!openTop(c2))c2++;
-    const x0=c===0?-.2:c+.06,x1=c2===COLS?COLS+.2:c2-.06;
+  let c=-1;while(c<=COLS){if(openTop(c)){c++;continue;}let c2=c;while(c2<=COLS&&!openTop(c2))c2++; // sarakkeet -1 ja COLS: nurmi jatkuu kartan yli
+    const x0=c<0?-EX-.2:c+.06,x1=c2>COLS?COLS+EX+.2:c2-.06;
     ctx.beginPath();ctx.moveTo(x0,SKY+.12);ctx.lineTo(x0,SKY-.06);for(let x=x0;x<x1-.01;x+=.2){const xe=Math.min(x1,x+.2);ctx.quadraticCurveTo((x+xe)/2,SKY-.24,xe,SKY-.07);}ctx.lineTo(x1,SKY+.12);ctx.closePath();
     ctx.fillStyle=gcol;ctx.fill();ctx.strokeStyle=ocol;ctx.lineWidth=.05;ctx.lineJoin='round';ctx.stroke();
     for(let i=0;i<(x1-x0)*7;i++){const x=x0+.05+hash(i,c+7)*(x1-x0-.1),h=.12+hash(i,c+8)*.14,sw=Math.sin(T*1.6+x*3)*.03;
@@ -2473,7 +2489,7 @@ function drawLight(na){
   // pimeys: pinnalla vain yöllä, maan alla aina vähän ja syvemmällä enemmän
   const y0=SKY-1.6,hh=H-y0,g=l.createLinearGradient(0,y0,0,H);
   g.addColorStop(0,'rgba(10,14,48,0)');g.addColorStop(1.3/hh,`rgba(10,14,48,${.5*na})`);g.addColorStop(1.9/hh,`rgba(12,12,42,${.08+.5*na})`);g.addColorStop(1,`rgba(14,10,34,${.26+.42*na})`);
-  l.fillStyle=g;l.fillRect(camX/S-1,y0,viewW/S+2,hh+1);
+  l.fillStyle=g;l.fillRect(camX/S-1,y0,viewW/S+2,hh+EB+1);
   // valot syövät pimeyteen reikiä
   l.globalCompositeOperation='destination-out';
   const hole=(x,y,r,a)=>{const gg=l.createRadialGradient(x,y,r*.12,x,y,r);gg.addColorStop(0,`rgba(0,0,0,${a})`);gg.addColorStop(1,'rgba(0,0,0,0)');l.fillStyle=gg;l.beginPath();l.arc(x,y,r,0,7);l.fill();};
@@ -2555,8 +2571,8 @@ function drawLeafItem(l){
 }
 function drawWaterTable(){
   if(tool!=='kaivo'&&tool!=='kaiva')return;
-  const y=SKY+GW_ROW;ctx.save();ctx.strokeStyle='rgba(120,190,255,.75)';ctx.lineWidth=.035;ctx.setLineDash([.18,.14]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(COLS,y);ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle='rgba(80,150,230,.07)';ctx.fillRect(0,y,COLS,ROWS-GW_ROW);
+  const y=SKY+GW_ROW;ctx.save();ctx.strokeStyle='rgba(120,190,255,.75)';ctx.lineWidth=.035;ctx.setLineDash([.18,.14]);ctx.beginPath();ctx.moveTo(-EX,y);ctx.lineTo(COLS+EX,y);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='rgba(80,150,230,.07)';ctx.fillRect(-EX,y,COLS+2*EX,ROWS-GW_ROW+EB);
   ctx.font=`.2px 'Patrick Hand',cursive`;ctx.textAlign='left';ctx.fillStyle='rgba(190,225,255,.95)';
   for(let x=camX/S+.3;x<COLS;x+=9)ctx.fillText('💧 pohjavesi',x,y+.24);ctx.restore();}
 function drawPreview(){
@@ -2591,9 +2607,10 @@ function render(){
     for(const rm of G.rooms)if(rm.c<vx+vw+m&&rm.c+RW(rm)>vx-m&&rm.r<vy+vh+m&&rm.r+1>vy-m)drawRoom(rm);}
   drawShaft();
   ctx.drawImage(groundC,0,0,COLS,H);
+  drawEdges();
   drawCaveHints();
   const ev=G.ev&&G.ev.phase==='active'?G.ev.type:'';
-  if(ev==='kuivuus'){ctx.fillStyle='rgba(255,220,140,.12)';ctx.fillRect(0,SKY,COLS,ROWS);}
+  if(ev==='kuivuus'){ctx.fillStyle='rgba(255,220,140,.12)';ctx.fillRect(-EX,SKY,COLS+2*EX,ROWS+EB);}
   drawFloors();
   drawPassages();
   drawFlood();
@@ -2632,7 +2649,7 @@ function render(){
   // otsikko kuin piirroksessa
   ctx.save();ctx.translate(CX-3.8,.15);ctx.rotate(-.02);ctx.font=`.36px 'Patrick Hand',cursive`;const tbw=ctx.measureText('MATOTALO').width;ctx.font=`.2px 'Patrick Hand',cursive`;const tbw2=ctx.measureText('– YHTEINEN').width;ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.roundRect(0,0,tbw+tbw2+.35,.52,.06);ctx.fill();ink(.03);ctx.stroke();
   ctx.font=`.36px 'Patrick Hand',cursive`;ctx.fillStyle=INK;ctx.fillText('MATOTALO',.12,.4);const tw=ctx.measureText('MATOTALO').width;ctx.font=`.2px 'Patrick Hand',cursive`;ctx.fillText('– YHTEINEN',.2+tw,.4);ctx.restore();
-  ctx.setTransform(DPR,0,0,DPR,0,0);drawEdges();ctx.setTransform(S*DPR,0,0,S*DPR,-camX*DPR,-camY*DPR);
+  ctx.setTransform(S*DPR,0,0,S*DPR,-camX*DPR,-camY*DPR);
   if(paused&&document.getElementById('overlay').style.display==='none'){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(camX/S-1,camY/S-1,viewW/S+2,viewH/S+2);ctx.font=`${44/S}px 'Patrick Hand',cursive`;ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText('Tauko',(camX+viewW/2)/S,(camY+viewH/2)/S);ctx.textAlign='left';}
   // ruutukoordinaatit: vaaran osoittimet
   ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -2677,7 +2694,7 @@ let tool='katso',selWorm=0,paused=false,speed=1;
 const TOOLS=[{id:'katso',ic:'👆',name:'Valitse'},{id:'pyydaLehti',ic:'🍃',name:'Hae lehtiä',act:true},{id:'pyydaKokki',ic:'🍳',name:'Kokkaa',act:true},{id:'kaiva',ic:'⛏️',name:'Kaiva',cost:1},{id:'tikkaat',ic:'🪜',name:'Tikkaat',cost:LADDER_COST},{id:'paikkaa',ic:'🧱',name:'Korjaa',cost:1},{id:'purku',ic:'🧹',name:'Pura'},
   ...Object.entries(ROOMS).map(([id,d])=>({id,ic:d.ic,name:d.name,cost:d.gem?0:d.cost,gem:d.gem,room:true}))];
 const TOOL_PINS=['katso','kaiva'];
-const TOOL_TABS=[['tyo','Työkalut',['tikkaat','paikkaa','purku','pyydaLehti','pyydaKokki']],['koti','Koti',['ulos','keittio','makuu','kaivo','kylpy','komero','wc','lasten']],['hyva','Hyvinvointi',['juhla','juhannus','laakari','olo','askartelu','takka','salainen','pelatin']],['iso','Isot',['hissi','suurkeittio','makuusali','suurvarasto','torni','sieni','juhlasali']],['aarre','Aarteet',['aarre','taulu','kruunu','suihku']]];
+const TOOL_TABS=[['tyo','Työkalut',['paikkaa','purku','pyydaLehti','pyydaKokki']],['koti','Koti',['ulos','tikkaat','keittio','makuu','kaivo','kylpy','komero','wc','lasten']],['hyva','Hyvinvointi',['juhla','juhannus','laakari','olo','askartelu','takka','salainen','pelatin']],['iso','Isot',['hissi','suurkeittio','makuusali','suurvarasto','torni','sieni','juhlasali']],['aarre','Aarteet',['aarre','taulu','kruunu','suihku']]];
 let toolTab=''; // auki oleva valikko, tyhjä = valikko kiinni
 const tabOf=id=>(TOOL_TABS.find(t=>t[2].includes(id))||[])[0];
 const costTxt=t=>!unlocked(t.id)?`🔒 ${UNLOCK[t.id]} 🪱`:t.gem?t.gem+' 💰':t.cost?t.cost+' 🟫':'';
