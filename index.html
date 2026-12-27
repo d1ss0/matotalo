@@ -2644,7 +2644,7 @@ let tool='katso',selWorm=0,paused=false,speed=1;
 const TOOLS=[{id:'katso',ic:'👆',name:'Valitse'},{id:'pyydaLehti',ic:'🍃',name:'Hae lehtiä',act:true},{id:'pyydaKokki',ic:'🍳',name:'Kokkaa',act:true},{id:'kaiva',ic:'⛏️',name:'Kaiva',cost:1},{id:'tikkaat',ic:'🪜',name:'Tikkaat',cost:LADDER_COST},{id:'paikkaa',ic:'🧱',name:'Korjaa',cost:1},{id:'purku',ic:'🧹',name:'Pura'},
   ...Object.entries(ROOMS).map(([id,d])=>({id,ic:d.ic,name:d.name,cost:d.gem?0:d.cost,gem:d.gem,room:true}))];
 const TOOL_PINS=['katso','kaiva'];
-const TOOL_TABS=[['tyo','Työkalut',['tikkaat','paikkaa','purku','pyydaLehti','pyydaKokki']],['koti','Koti',['ulos','keittio','makuu','kaivo','kylpy','komero','wc','lasten']],['hyva','Hyvinvointi',['juhla','juhannus','laakari','olo','askartelu','takka','salainen','pelatin']],['iso','Isot',['hissi','suurkeittio','makuusali','suurvarasto','torni','sieni','juhlasali']],['aarre','Aarteet',['aarre','taulu','kruunu','suihku']]];
+const TOOL_TABS=[['tyo','Työkalut',['paikkaa','purku','pyydaLehti','pyydaKokki']],['koti','Koti',['ulos','tikkaat','keittio','makuu','kaivo','kylpy','komero','wc','lasten']],['hyva','Hyvinvointi',['juhla','juhannus','laakari','olo','askartelu','takka','salainen','pelatin']],['iso','Isot',['hissi','suurkeittio','makuusali','suurvarasto','torni','sieni','juhlasali']],['aarre','Aarteet',['aarre','taulu','kruunu','suihku']]];
 let toolTab=''; // auki oleva valikko, tyhjä = valikko kiinni
 const tabOf=id=>(TOOL_TABS.find(t=>t[2].includes(id))||[])[0];
 const costTxt=t=>!unlocked(t.id)?`🔒 ${UNLOCK[t.id]} 🪱`:t.gem?t.gem+' 💰':t.cost?t.cost+' 🟫':'';

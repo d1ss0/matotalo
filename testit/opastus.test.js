@@ -7,7 +7,7 @@ const ASKELIA = 8;
 
 async function valitse(sivu, tyokalu) {
   const nappi = sivu.locator(`.tool[data-id="${tyokalu}"]`);
-  if (!await nappi.count()) await sivu.locator(`.ttab[data-tab="${tyokalu === 'tikkaat' ? 'tyo' : 'koti'}"]`).click();
+  if (!await nappi.count()) await sivu.locator('.ttab[data-tab="koti"]').click();
   await nappi.click();
 }
 
